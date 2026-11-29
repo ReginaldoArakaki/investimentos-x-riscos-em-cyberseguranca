@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T35 · Investimento × Risco CPS</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de controle — sóbria, técnica, números à frente, nada decorativo
+   IDEA: o painel de uma malha de controle: o risco é a variável controlada, o adversário é a perturbação
+   PICTURE: diagrama de blocos da malha fechada (setpoint → PDCA/ATAM → barreiras → processo → sensores), com o adversário entrando como perturbação
+   COLOUR and TYPE: branco + tinta petróleo; verde-água de processo como apoio; laranja de alarme ISA como único acento; IBM Plex Sans/Mono
+   LAYOUT: navegação por abas (aula, 5 grupos, turma, publicações); em cada grupo, 5 passos do PBL em sequência */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1619);--panel:light-dark(#f1f5f5,#172226);--panel2:light-dark(#e3ecec,#203036);
+--ink:light-dark(#13232b,#e4eef0);--mute:light-dark(#4d6169,#9db2b8);--rule:light-dark(#d3dfe0,#2b3d43);
+--teal:light-dark(#0b6b6b,#4fc1bd);--teal-bg:light-dark(#dff0ee,#173a3a);
+--alarm:light-dark(#c2410c,#ff8a4c);--alarm-bg:light-dark(#fdebe1,#3a2117);
+--ok:light-dark(#1a7f37,#56c271);--ok-bg:light-dark(#e3f4e7,#16301e);
+--warn:light-dark(#8a6100,#e7b94a);--warn-bg:light-dark(#fbf1d3,#33290f);
+--mono:'IBM Plex Mono',ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,p{margin:0;overflow-wrap:break-word}
+.pub{overflow-wrap:anywhere}
+h1{font-size:clamp(28px,3.4vw,44px);line-height:1.08;font-weight:600;text-wrap:balance}
+h2{font-size:clamp(22px,2.2vw,28px);line-height:1.15;font-weight:600;text-wrap:balance}
+h3{font-size:18px;font-weight:600;line-height:1.3}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:1px solid var(--rule);padding-top:20px}
+.lede{color:var(--mute);max-width:72ch;margin-top:8px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:16px;scrollbar-width:thin}
+nav.tabs a{flex:none;text-decoration:none;color:var(--mute);padding:10px 14px;min-height:44px;display:flex;align-items:center;gap:8px;border-bottom:3px solid transparent;font-weight:500;font-size:15px}
+nav.tabs a:hover{color:var(--ink);background:var(--panel)}
+nav.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--teal);background:var(--panel)}
+.pill{font:500 12px var(--mono);padding:2px 7px;border-radius:10px;background:var(--panel2);color:var(--mute)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+main{padding:28px 0 60px}
+.view{display:none}.view.on{display:grid;gap:36px}
+.sec{display:grid;gap:14px}
+.sec>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--rule);padding-bottom:8px}
+.small{font-size:14px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.box{background:var(--panel);padding:16px;display:grid;gap:10px;align-content:start}
+.box.line{background:transparent;border:1px solid var(--rule)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
+.kpi{background:var(--panel);padding:14px;display:grid;gap:4px}
+.kpi b{font:500 clamp(20px,2vw,26px)/1.15 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.neg{color:var(--alarm)}.pos{color:var(--ok)}
+button,.btn{font:500 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border:0;cursor:pointer;background:var(--teal);color:var(--bg);display:inline-flex;align-items:center;gap:8px}
+button.ghost{background:transparent;color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+button.alarm{background:var(--alarm);color:#fff}
+button.text{background:transparent;color:var(--teal);padding:8px 10px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--alarm);outline-offset:2px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+input,select,textarea{font:16px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--mute);padding:8px 10px;min-height:44px;width:100%}
+.box input,.box select,.box textarea{background:var(--bg)}
+textarea{min-height:84px;resize:vertical;line-height:1.5}
+input[type=range]{accent-color:var(--teal);padding:0;border:0;background:transparent}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--teal)}
+.bt-tbl select{min-width:8.5em}.bt-tbl input[data-f=name]{min-width:15em}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);padding:8px;border-bottom:1px solid var(--mute)}
+td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.scroll{overflow-x:auto}
+.formula{font:14px/1.6 var(--mono);background:var(--panel2);padding:12px 14px;border-left:3px solid var(--teal);overflow-x:auto}
+.note{padding:12px 14px;border-left:3px solid var(--teal);background:var(--teal-bg)}
+.note.alarm{border-color:var(--alarm);background:var(--alarm-bg)}
+.note.ok{border-color:var(--ok);background:var(--ok-bg)}
+.note.warn{border-color:var(--warn);background:var(--warn-bg)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{background:var(--panel);color:var(--ink);font-weight:500}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+ol.list{margin:0;padding-left:22px;display:grid;gap:6px}
+/* malha fechada */
+.loop{background:var(--panel);padding:10px}
+.loop svg{width:100%;height:auto;display:block}
+.loop .n{cursor:pointer}
+.loop .n rect{fill:var(--bg);stroke:var(--mute);stroke-width:1.5}
+.loop .n.sel rect{stroke:var(--teal);stroke-width:3}
+.loop .n:hover rect{stroke:var(--teal)}
+.loop text{fill:var(--ink);font-family:'IBM Plex Sans',sans-serif}
+.loop .t2{fill:var(--mute)}
+.loop .ln{stroke:var(--mute);stroke-width:2;fill:none}
+.loop .fb{stroke:var(--teal);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.loop .dist{stroke:var(--alarm);stroke-width:2.5;fill:none}
+.loop .adv rect{fill:var(--alarm-bg);stroke:var(--alarm)}
+@media (prefers-reduced-motion:no-preference){.loop .fb{animation:flow 1.6s linear infinite}@keyframes flow{to{stroke-dashoffset:-20}}}
+/* bow-tie */
+.bt{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:center;background:var(--panel);padding:14px;position:relative}
+.bt .col{display:grid;gap:6px}
+.bt .hd{font-size:12px;font-weight:600;color:var(--mute)}
+.bar{padding:6px 8px;background:var(--bg);border-left:4px solid var(--mute);font-size:13px;display:grid;gap:3px}
+.bar.proposta{border-color:var(--teal)}.bar.existente{border-color:var(--mute)}.bar.off{opacity:.4}
+.bar .m{height:5px;background:var(--panel2)}.bar .m i{display:block;height:100%;background:var(--teal)}
+.bar .tg{font:11px var(--mono);color:var(--mute)}
+.knot{aspect-ratio:1;border-radius:50%;background:var(--alarm-bg);border:2px solid var(--alarm);display:grid;place-content:center;text-align:center;padding:10px;font-size:13px;gap:2px}
+.knot b{font:500 14px var(--mono)}
+.threat,.cons{background:var(--bg);padding:10px;font-size:13px;display:grid;gap:4px;border:1px solid var(--rule)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+/* gráficos */
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px 'IBM Plex Sans',sans-serif;fill:var(--mute)}
+.hbars{display:grid;gap:10px}
+.hrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) minmax(0,8em);gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:22px;background:var(--panel2)}
+.track .zero{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.track i{position:absolute;top:0;bottom:0}
+.heat td.num{font-size:13px}
+.card{background:var(--bg);border:1px solid var(--alarm);padding:14px;display:grid;gap:8px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;background:var(--bg);border-left:3px solid transparent;cursor:pointer}
+.chk.on{border-color:var(--ok)}
+.timeline{display:grid;gap:0}
+.tl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--rule)}
+.tl .tm{font:500 20px var(--mono);color:var(--teal)}
+.tl.now{background:var(--teal-bg)}
+.clock{font:500 clamp(30px,4vw,44px) var(--mono);font-variant-numeric:tabular-nums}
+.pub{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--rule)}
+.pub a{color:var(--teal);font-weight:600;text-decoration:none}.pub a:hover{text-decoration:underline}
+.pub .src{font-size:13px;color:var(--mute)}
+.reflist{margin:0;padding-left:28px;display:grid;gap:8px;column-gap:36px;font-size:14.5px;line-height:1.5}
+.reflist li{break-inside:avoid;margin-bottom:8px}
+@media(min-width:900px){.reflist{columns:2}}
+.reflist a{color:var(--teal);overflow-wrap:anywhere}
+footer{border-top:1px solid var(--rule);padding:18px 0 30px;font-size:13px;color:var(--mute)}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.bt{grid-template-columns:1fr}.knot{max-width:200px;justify-self:center}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.hrow{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="small">Turma T35 · Optativa de Cibersegurança · Semana 08 · Encontro de 03/12/2026 · Prof. Reginaldo Arakaki</p>
+    <h1>Investimento × risco quando o ataque chega ao mundo físico</h1>
+    <p class="lede">Laboratório PBL para os 5 grupos: modelar o Bow-Tie, quantificar o risco em três lentes financeiras (TI, negócio principal e vidas via VSL), estressar o projeto contra um adversário que aprende e não tem limites éticos, e fechar a malha com PDCA.</p>
+    <nav class="tabs" id="tabs" aria-label="Seções">
+      <a href="#aula">Aula e método</a>
+      <a href="#g1">G1 Energia <span class="pill" id="pl-g1">—</span></a>
+      <a href="#g2">G2 Petroquímica <span class="pill" id="pl-g2">—</span></a>
+      <a href="#g3">G3 Saúde <span class="pill" id="pl-g3">—</span></a>
+      <a href="#g4">G4 Água <span class="pill" id="pl-g4">—</span></a>
+      <a href="#g5">G5 Transporte autônomo <span class="pill" id="pl-g5">—</span></a>
+      <a href="#turma">Painel da turma</a>
+      <a href="#publicacoes">Publicações</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<!-- ================= AULA ================= -->
+<section class="view" id="v-aula">
+  <div class="grid2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="loop" id="loopfig"></div>
+    <div class="box" id="loopinfo" aria-live="polite"></div>
+  </div>
+
+  <section class="sec">
+    <header><h2>Roteiro de 100 minutos</h2><span class="small">Toque em iniciar no começo da aula; o bloco atual fica destacado</span></header>
+    <div class="grid2">
+      <div class="timeline" id="timeline"></div>
+      <div class="box">
+        <div class="clock" id="clock">00:00</div>
+        <p class="small" id="clockblk">Aula não iniciada</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="clkgo">Iniciar</button><button class="ghost" id="clkreset">Zerar</button>
+        </div>
+        <div class="note warn"><b>Modéstia da engenharia.</b> Todo número deste laboratório é uma hipótese. O que se avalia é a qualidade do raciocínio: quais premissas sustentam a decisão, em que ponto ela se inverte, e como a organização vai perceber que errou.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <header><h2>Três lentes para o mesmo investimento</h2><span class="small">Cada grupo calcula as três e explica a diferença</span></header>
+    <div class="grid3">
+      <div class="box"><h3>Lente TI clássica</h3><p>ALE = SLE × ARO com SLE limitado a dados, multas e recuperação de TI (relatório IBM). Quase sempre rejeita barreiras físicas caras.</p></div>
+      <div class="box"><h3>Lente do negócio principal</h3><p>Acrescenta interrupção da atividade essencial e dano a ativos físicos — a pergunta do artigo da HBR: o que acontece com o que a organização existe para fazer?</p></div>
+      <div class="box"><h3>Lente CPS com VSL</h3><p>Acrescenta vidas (VSL), lesões (escala MAIS) e dano ambiental a seres vivos. É a lente que torna visível o risco que a contabilidade de TI não enxerga.</p></div>
+    </div>
+    <div class="formula">P(topo)<sub>t</sub> = P(A)·(1+g)<sup>t−1</sup> · Π<sub>infraestruturas</sub> (1 − e<sub>máx</sub>)  &nbsp;·&nbsp; barreiras com a mesma etiqueta de infraestrutura caem juntas<br>
+Risco<sub>CPS</sub> = P(topo)·[ Dados + M·Interrupção + C<sub>0</sub>·M·(Ativos + Ambiente + (N<sub>f</sub> + N<sub>les</sub>·ω<sub>MAIS</sub>)·VSL) ] &nbsp;·&nbsp; M = Π(1 − e<sub>mitigadora</sub>)<br>
+VPL = Σ (Risco<sub>sem</sub> − Risco<sub>com</sub>)<sub>t</sub> /(1+r)<sup>t</sup> − CAPEX − Σ (OPEX + custo PDCA)<sub>t</sub> /(1+r)<sup>t</sup></div>
+    <p class="small">e = eficácia da barreira; barreiras lógicas, humanas e de procedimento perdem eficácia à taxa d por ano até o próximo ciclo PDCA; barreiras físicas (diodo, chave, válvula, orifício) não aprendem com o atacante e não erodem.</p>
+  </section>
+
+  <section class="sec">
+    <header><h2>Valores de referência unificados</h2><span class="small">Use estes valores; eles reconciliam planilha, apresentação e roteiro</span></header>
+    <div class="grid2">
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Severidade</th><th>ω (fração do VSL)</th><th>Valor com VSL US$ 12,5 mi</th></tr></thead>
+        <tbody id="maistbl"></tbody></table>
+        <p class="small" style="margin-top:8px">Coeficientes da planilha T35 (aba “Escala MAIS”) e do slide 6. A versão anterior do site usava outra tabela (0,0028; 0,0436; …) e VSL de US$ 5,8 mi, valor do USDOT de 2008.</p>
+      </div>
+      <div class="box">
+        <h3>Atualização temporal do VSL</h3>
+        <div class="formula">VSL<sub>T</sub> = VSL<sub>0</sub> × (P<sub>T</sub>/P<sub>0</sub>) × (I<sub>T</sub>/I<sub>0</sub>)<sup>ε</sup></div>
+        <div class="fields">
+          <label class="f">VSL<sub>0</sub> (US$ mi)<input type="number" id="v0" value="12.5" step="0.1"></label>
+          <label class="f">Preços P<sub>T</sub>/P<sub>0</sub><input type="number" id="vp" value="1.08" step="0.01"></label>
+          <label class="f">Renda real I<sub>T</sub>/I<sub>0</sub><input type="number" id="vi" value="1.03" step="0.01"></label>
+          <label class="f">Elasticidade ε<input type="number" id="ve" value="1.0" step="0.05" min="0.8" max="1.2"></label>
+        </div>
+        <p><span class="small">VSL<sub>T</sub> calculado</span><br><b class="num" style="font-size:26px" id="vout"></b></p>
+        <p class="small">Referência oficial: o USDOT publica VSL de US$ 14,2 mi para análises com ano-base 2025 e US$ 12,5 mi para 2022.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <header><h2>Desafios extras para grupos que terminarem antes</h2><span class="small">Mesmo modelo, outro processo físico</span></header>
+    <div class="grid3" id="extras"></div>
+  </section>
+</section>
+
+<!-- ================= GRUPOS (render dinâmico) ================= -->
+<section class="view" id="v-g1"></section>
+<section class="view" id="v-g2"></section>
+<section class="view" id="v-g3"></section>
+<section class="view" id="v-g4"></section>
+<section class="view" id="v-g5"></section>
+
+<!-- ================= TURMA ================= -->
+<section class="view" id="v-turma">
+  <section class="sec">
+    <header><h2>Painel comparativo dos 5 grupos</h2><span class="small">Mostra o que está salvo neste navegador e o que for importado</span></header>
+    <div class="scroll"><table class="stack" id="turmatbl"></table></div>
+  </section>
+  <section class="sec">
+    <header><h3>Consolidar grupos que trabalharam em outros computadores</h3></header>
+    <div class="grid2">
+      <div class="box">
+        <p>Cada grupo usa “Copiar dados do grupo” no passo 5 e envia o texto ao professor. Cole aqui um ou mais blocos (um por linha ou concatenados) ou abra arquivos .json.</p>
+        <textarea id="impTxt" placeholder="Cole aqui o JSON copiado pelos grupos"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="impBtn">Importar</button><label class="btn ghost" style="background:transparent;color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)">Abrir arquivos<input type="file" id="impFile" accept=".json,.txt" multiple hidden></label></div>
+        <p class="small" id="impMsg" aria-live="polite"></p>
+      </div>
+      <div class="box">
+        <h3>Perguntas para o fechamento</h3>
+        <ol class="list">
+          <li>Em quantos grupos a lente TI rejeita o investimento que a lente CPS aprova? Por quê?</li>
+          <li>Qual grupo tem o maior P(A) de equilíbrio — e portanto a decisão mais robusta à incerteza?</li>
+          <li>Que carta Red Team mais aumentou o risco residual, e em que setor? O que isso diz sobre barreiras que compartilham infraestrutura?</li>
+          <li>O ciclo PDCA anual reduziu o ROI percentual e aumentou o VPL em alguns grupos. Qual métrica deve guiar a decisão?</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ================= PUBLICAÇÕES ================= -->
+<section class="view" id="v-publicacoes">
+  <section class="sec">
+    <header><h2>Publicações e materiais disponíveis nos anexos</h2><span class="small" id="pubcount"></span></header>
+    <input type="search" id="pubq" placeholder="Filtrar por título, fonte ou tema" aria-label="Filtrar publicações">
+    <div id="publist"></div>
+  </section>
+</section>
+</main>
+
+<section class="wrap" id="refs" aria-labelledby="refs-h" style="padding-bottom:40px">
+  <div class="box" style="gap:14px;border-top:3px solid var(--teal)">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
+      <div><h2 id="refs-h">Referências bibliográficas</h2><p class="small">Publicações disponíveis nos anexos da aula · formato adaptado da ABNT NBR 6023 · <span id="refs-n"></span></p></div>
+      <button class="ghost" id="refs-copy" type="button">Copiar referências</button>
+    </div>
+    <ol class="reflist" id="refs-list"></ol>
+    <p class="small">Itens com “[s.d.]” não trazem data no material de origem; autoria pessoal só foi indicada quando consta do próprio documento. Confira os metadados na fonte antes de citar em trabalhos acadêmicos.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">Portal PBL T35 · versão 2 · Material de apoio da disciplina; os parâmetros dos cenários são hipóteses didáticas para exercício, não estimativas de incidentes reais. O registro fica salvo neste navegador.</div></footer>
+
+<script>
+{
+const SECTORS = __SECTORS__;
+const PUBS = __PUBS__;
+const REFS = __REFS__;
+__MODEL__
+__UI__
+}
+</script>
+</body>
+</html>

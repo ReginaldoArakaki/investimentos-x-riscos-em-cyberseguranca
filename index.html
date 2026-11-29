@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T35 · Investimento × Risco CPS</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de controle — sóbria, técnica, números à frente, nada decorativo
+   IDEA: o painel de uma malha de controle: o risco é a variável controlada, o adversário é a perturbação
+   PICTURE: diagrama de blocos da malha fechada (setpoint → PDCA/ATAM → barreiras → processo → sensores), com o adversário entrando como perturbação
+   COLOUR and TYPE: branco + tinta petróleo; verde-água de processo como apoio; laranja de alarme ISA como único acento; IBM Plex Sans/Mono
+   LAYOUT: navegação por abas (aula, 5 grupos, turma, publicações); em cada grupo, 5 passos do PBL em sequência */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1619);--panel:light-dark(#f1f5f5,#172226);--panel2:light-dark(#e3ecec,#203036);
+--ink:light-dark(#13232b,#e4eef0);--mute:light-dark(#4d6169,#9db2b8);--rule:light-dark(#d3dfe0,#2b3d43);
+--teal:light-dark(#0b6b6b,#4fc1bd);--teal-bg:light-dark(#dff0ee,#173a3a);
+--alarm:light-dark(#c2410c,#ff8a4c);--alarm-bg:light-dark(#fdebe1,#3a2117);
+--ok:light-dark(#1a7f37,#56c271);--ok-bg:light-dark(#e3f4e7,#16301e);
+--warn:light-dark(#8a6100,#e7b94a);--warn-bg:light-dark(#fbf1d3,#33290f);
+--mono:'IBM Plex Mono',ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,p{margin:0;overflow-wrap:break-word}
+.pub{overflow-wrap:anywhere}
+h1{font-size:clamp(28px,3.4vw,44px);line-height:1.08;font-weight:600;text-wrap:balance}
+h2{font-size:clamp(22px,2.2vw,28px);line-height:1.15;font-weight:600;text-wrap:balance}
+h3{font-size:18px;font-weight:600;line-height:1.3}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:1px solid var(--rule);padding-top:20px}
+.lede{color:var(--mute);max-width:72ch;margin-top:8px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:16px;scrollbar-width:thin}
+nav.tabs a{flex:none;text-decoration:none;color:var(--mute);padding:10px 14px;min-height:44px;display:flex;align-items:center;gap:8px;border-bottom:3px solid transparent;font-weight:500;font-size:15px}
+nav.tabs a:hover{color:var(--ink);background:var(--panel)}
+nav.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--teal);background:var(--panel)}
+.pill{font:500 12px var(--mono);padding:2px 7px;border-radius:10px;background:var(--panel2);color:var(--mute)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+main{padding:28px 0 60px}
+.view{display:none}.view.on{display:grid;gap:36px}
+.sec{display:grid;gap:14px}
+.sec>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--rule);padding-bottom:8px}
+.small{font-size:14px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.box{background:var(--panel);padding:16px;display:grid;gap:10px;align-content:start}
+.box.line{background:transparent;border:1px solid var(--rule)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
+.kpi{background:var(--panel);padding:14px;display:grid;gap:4px}
+.kpi b{font:500 clamp(20px,2vw,26px)/1.15 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.neg{color:var(--alarm)}.pos{color:var(--ok)}
+button,.btn{font:500 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border:0;cursor:pointer;background:var(--teal);color:var(--bg);display:inline-flex;align-items:center;gap:8px}
+button.ghost{background:transparent;color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+button.alarm{background:var(--alarm);color:#fff}
+button.text{background:transparent;color:var(--teal);padding:8px 10px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--alarm);outline-offset:2px}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+input,select,textarea{font:16px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--bg);border:0;border-bottom:1px solid var(--mute);padding:8px 10px;min-height:44px;width:100%}
+.box input,.box select,.box textarea{background:var(--bg)}
+textarea{min-height:84px;resize:vertical;line-height:1.5}
+input[type=range]{accent-color:var(--teal);padding:0;border:0;background:transparent}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--teal)}
+.bt-tbl select{min-width:8.5em}.bt-tbl input[data-f=name]{min-width:15em}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);padding:8px;border-bottom:1px solid var(--mute)}
+td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.scroll{overflow-x:auto}
+.formula{font:14px/1.6 var(--mono);background:var(--panel2);padding:12px 14px;border-left:3px solid var(--teal);overflow-x:auto}
+.note{padding:12px 14px;border-left:3px solid var(--teal);background:var(--teal-bg)}
+.note.alarm{border-color:var(--alarm);background:var(--alarm-bg)}
+.note.ok{border-color:var(--ok);background:var(--ok-bg)}
+.note.warn{border-color:var(--warn);background:var(--warn-bg)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{background:var(--panel);color:var(--ink);font-weight:500}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+ol.list{margin:0;padding-left:22px;display:grid;gap:6px}
+/* malha fechada */
+.loop{background:var(--panel);padding:10px}
+.loop svg{width:100%;height:auto;display:block}
+.loop .n{cursor:pointer}
+.loop .n rect{fill:var(--bg);stroke:var(--mute);stroke-width:1.5}
+.loop .n.sel rect{stroke:var(--teal);stroke-width:3}
+.loop .n:hover rect{stroke:var(--teal)}
+.loop text{fill:var(--ink);font-family:'IBM Plex Sans',sans-serif}
+.loop .t2{fill:var(--mute)}
+.loop .ln{stroke:var(--mute);stroke-width:2;fill:none}
+.loop .fb{stroke:var(--teal);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.loop .dist{stroke:var(--alarm);stroke-width:2.5;fill:none}
+.loop .adv rect{fill:var(--alarm-bg);stroke:var(--alarm)}
+@media (prefers-reduced-motion:no-preference){.loop .fb{animation:flow 1.6s linear infinite}@keyframes flow{to{stroke-dashoffset:-20}}}
+/* bow-tie */
+.bt{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:center;background:var(--panel);padding:14px;position:relative}
+.bt .col{display:grid;gap:6px}
+.bt .hd{font-size:12px;font-weight:600;color:var(--mute)}
+.bar{padding:6px 8px;background:var(--bg);border-left:4px solid var(--mute);font-size:13px;display:grid;gap:3px}
+.bar.proposta{border-color:var(--teal)}.bar.existente{border-color:var(--mute)}.bar.off{opacity:.4}
+.bar .m{height:5px;background:var(--panel2)}.bar .m i{display:block;height:100%;background:var(--teal)}
+.bar .tg{font:11px var(--mono);color:var(--mute)}
+.knot{aspect-ratio:1;border-radius:50%;background:var(--alarm-bg);border:2px solid var(--alarm);display:grid;place-content:center;text-align:center;padding:10px;font-size:13px;gap:2px}
+.knot b{font:500 14px var(--mono)}
+.threat,.cons{background:var(--bg);padding:10px;font-size:13px;display:grid;gap:4px;border:1px solid var(--rule)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+/* gráficos */
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px 'IBM Plex Sans',sans-serif;fill:var(--mute)}
+.hbars{display:grid;gap:10px}
+.hrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) minmax(0,8em);gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:22px;background:var(--panel2)}
+.track .zero{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.track i{position:absolute;top:0;bottom:0}
+.heat td.num{font-size:13px}
+.card{background:var(--bg);border:1px solid var(--alarm);padding:14px;display:grid;gap:8px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;background:var(--bg);border-left:3px solid transparent;cursor:pointer}
+.chk.on{border-color:var(--ok)}
+.timeline{display:grid;gap:0}
+.tl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--rule)}
+.tl .tm{font:500 20px var(--mono);color:var(--teal)}
+.tl.now{background:var(--teal-bg)}
+.clock{font:500 clamp(30px,4vw,44px) var(--mono);font-variant-numeric:tabular-nums}
+.pub{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--rule)}
+.pub a{color:var(--teal);font-weight:600;text-decoration:none}.pub a:hover{text-decoration:underline}
+.pub .src{font-size:13px;color:var(--mute)}
+.reflist{margin:0;padding-left:28px;display:grid;gap:8px;column-gap:36px;font-size:14.5px;line-height:1.5}
+.reflist li{break-inside:avoid;margin-bottom:8px}
+@media(min-width:900px){.reflist{columns:2}}
+.reflist a{color:var(--teal);overflow-wrap:anywhere}
+footer{border-top:1px solid var(--rule);padding:18px 0 30px;font-size:13px;color:var(--mute)}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.bt{grid-template-columns:1fr}.knot{max-width:200px;justify-self:center}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.hrow{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="small">Turma T35 · Optativa de Cibersegurança · Semana 08 · Encontro de 03/12/2026 · Prof. Reginaldo Arakaki</p>
+    <h1>Investimento × risco quando o ataque chega ao mundo físico</h1>
+    <p class="lede">Laboratório PBL para os 5 grupos: modelar o Bow-Tie, quantificar o risco em três lentes financeiras (TI, negócio principal e vidas via VSL), estressar o projeto contra um adversário que aprende e não tem limites éticos, e fechar a malha com PDCA.</p>
+    <nav class="tabs" id="tabs" aria-label="Seções">
+      <a href="#aula">Aula e método</a>
+      <a href="#g1">G1 Energia <span class="pill" id="pl-g1">—</span></a>
+      <a href="#g2">G2 Petroquímica <span class="pill" id="pl-g2">—</span></a>
+      <a href="#g3">G3 Saúde <span class="pill" id="pl-g3">—</span></a>
+      <a href="#g4">G4 Água <span class="pill" id="pl-g4">—</span></a>
+      <a href="#g5">G5 Transporte autônomo <span class="pill" id="pl-g5">—</span></a>
+      <a href="#turma">Painel da turma</a>
+      <a href="#publicacoes">Publicações</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<!-- ================= AULA ================= -->
+<section class="view" id="v-aula">
+  <div class="grid2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="loop" id="loopfig"></div>
+    <div class="box" id="loopinfo" aria-live="polite"></div>
+  </div>
+
+  <section class="sec">
+    <header><h2>Roteiro de 100 minutos</h2><span class="small">Toque em iniciar no começo da aula; o bloco atual fica destacado</span></header>
+    <div class="grid2">
+      <div class="timeline" id="timeline"></div>
+      <div class="box">
+        <div class="clock" id="clock">00:00</div>
+        <p class="small" id="clockblk">Aula não iniciada</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="clkgo">Iniciar</button><button class="ghost" id="clkreset">Zerar</button>
+        </div>
+        <div class="note warn"><b>Modéstia da engenharia.</b> Todo número deste laboratório é uma hipótese. O que se avalia é a qualidade do raciocínio: quais premissas sustentam a decisão, em que ponto ela se inverte, e como a organização vai perceber que errou.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <header><h2>Três lentes para o mesmo investimento</h2><span class="small">Cada grupo calcula as três e explica a diferença</span></header>
+    <div class="grid3">
+      <div class="box"><h3>Lente TI clássica</h3><p>ALE = SLE × ARO com SLE limitado a dados, multas e recuperação de TI (relatório IBM). Quase sempre rejeita barreiras físicas caras.</p></div>
+      <div class="box"><h3>Lente do negócio principal</h3><p>Acrescenta interrupção da atividade essencial e dano a ativos físicos — a pergunta do artigo da HBR: o que acontece com o que a organização existe para fazer?</p></div>
+      <div class="box"><h3>Lente CPS com VSL</h3><p>Acrescenta vidas (VSL), lesões (escala MAIS) e dano ambiental a seres vivos. É a lente que torna visível o risco que a contabilidade de TI não enxerga.</p></div>
+    </div>
+    <div class="formula">P(topo)<sub>t</sub> = P(A)·(1+g)<sup>t−1</sup> · Π<sub>infraestruturas</sub> (1 − e<sub>máx</sub>)  &nbsp;·&nbsp; barreiras com a mesma etiqueta de infraestrutura caem juntas<br>
+Risco<sub>CPS</sub> = P(topo)·[ Dados + M·Interrupção + C<sub>0</sub>·M·(Ativos + Ambiente + (N<sub>f</sub> + N<sub>les</sub>·ω<sub>MAIS</sub>)·VSL) ] &nbsp;·&nbsp; M = Π(1 − e<sub>mitigadora</sub>)<br>
+VPL = Σ (Risco<sub>sem</sub> − Risco<sub>com</sub>)<sub>t</sub> /(1+r)<sup>t</sup> − CAPEX − Σ (OPEX + custo PDCA)<sub>t</sub> /(1+r)<sup>t</sup></div>
+    <p class="small">e = eficácia da barreira; barreiras lógicas, humanas e de procedimento perdem eficácia à taxa d por ano até o próximo ciclo PDCA; barreiras físicas (diodo, chave, válvula, orifício) não aprendem com o atacante e não erodem.</p>
+  </section>
+
+  <section class="sec">
+    <header><h2>Valores de referência unificados</h2><span class="small">Use estes valores; eles reconciliam planilha, apresentação e roteiro</span></header>
+    <div class="grid2">
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Severidade</th><th>ω (fração do VSL)</th><th>Valor com VSL US$ 12,5 mi</th></tr></thead>
+        <tbody id="maistbl"></tbody></table>
+        <p class="small" style="margin-top:8px">Coeficientes da planilha T35 (aba “Escala MAIS”) e do slide 6. A versão anterior do site usava outra tabela (0,0028; 0,0436; …) e VSL de US$ 5,8 mi, valor do USDOT de 2008.</p>
+      </div>
+      <div class="box">
+        <h3>Atualização temporal do VSL</h3>
+        <div class="formula">VSL<sub>T</sub> = VSL<sub>0</sub> × (P<sub>T</sub>/P<sub>0</sub>) × (I<sub>T</sub>/I<sub>0</sub>)<sup>ε</sup></div>
+        <div class="fields">
+          <label class="f">VSL<sub>0</sub> (US$ mi)<input type="number" id="v0" value="12.5" step="0.1"></label>
+          <label class="f">Preços P<sub>T</sub>/P<sub>0</sub><input type="number" id="vp" value="1.08" step="0.01"></label>
+          <label class="f">Renda real I<sub>T</sub>/I<sub>0</sub><input type="number" id="vi" value="1.03" step="0.01"></label>
+          <label class="f">Elasticidade ε<input type="number" id="ve" value="1.0" step="0.05" min="0.8" max="1.2"></label>
+        </div>
+        <p><span class="small">VSL<sub>T</sub> calculado</span><br><b class="num" style="font-size:26px" id="vout"></b></p>
+        <p class="small">Referência oficial: o USDOT publica VSL de US$ 14,2 mi para análises com ano-base 2025 e US$ 12,5 mi para 2022.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <header><h2>Desafios extras para grupos que terminarem antes</h2><span class="small">Mesmo modelo, outro processo físico</span></header>
+    <div class="grid3" id="extras"></div>
+  </section>
+</section>
+
+<!-- ================= GRUPOS (render dinâmico) ================= -->
+<section class="view" id="v-g1"></section>
+<section class="view" id="v-g2"></section>
+<section class="view" id="v-g3"></section>
+<section class="view" id="v-g4"></section>
+<section class="view" id="v-g5"></section>
+
+<!-- ================= TURMA ================= -->
+<section class="view" id="v-turma">
+  <section class="sec">
+    <header><h2>Painel comparativo dos 5 grupos</h2><span class="small">Mostra o que está salvo neste navegador e o que for importado</span></header>
+    <div class="scroll"><table class="stack" id="turmatbl"></table></div>
+  </section>
+  <section class="sec">
+    <header><h3>Consolidar grupos que trabalharam em outros computadores</h3></header>
+    <div class="grid2">
+      <div class="box">
+        <p>Cada grupo usa “Copiar dados do grupo” no passo 5 e envia o texto ao professor. Cole aqui um ou mais blocos (um por linha ou concatenados) ou abra arquivos .json.</p>
+        <textarea id="impTxt" placeholder="Cole aqui o JSON copiado pelos grupos"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="impBtn">Importar</button><label class="btn ghost" style="background:transparent;color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)">Abrir arquivos<input type="file" id="impFile" accept=".json,.txt" multiple hidden></label></div>
+        <p class="small" id="impMsg" aria-live="polite"></p>
+      </div>
+      <div class="box">
+        <h3>Perguntas para o fechamento</h3>
+        <ol class="list">
+          <li>Em quantos grupos a lente TI rejeita o investimento que a lente CPS aprova? Por quê?</li>
+          <li>Qual grupo tem o maior P(A) de equilíbrio — e portanto a decisão mais robusta à incerteza?</li>
+          <li>Que carta Red Team mais aumentou o risco residual, e em que setor? O que isso diz sobre barreiras que compartilham infraestrutura?</li>
+          <li>O ciclo PDCA anual reduziu o ROI percentual e aumentou o VPL em alguns grupos. Qual métrica deve guiar a decisão?</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ================= PUBLICAÇÕES ================= -->
+<section class="view" id="v-publicacoes">
+  <section class="sec">
+    <header><h2>Publicações e materiais disponíveis nos anexos</h2><span class="small" id="pubcount"></span></header>
+    <input type="search" id="pubq" placeholder="Filtrar por título, fonte ou tema" aria-label="Filtrar publicações">
+    <div id="publist"></div>
+  </section>
+</section>
+</main>
+
+<section class="wrap" id="refs" aria-labelledby="refs-h" style="padding-bottom:40px">
+  <div class="box" style="gap:14px;border-top:3px solid var(--teal)">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
+      <div><h2 id="refs-h">Referências bibliográficas</h2><p class="small">Publicações disponíveis nos anexos da aula · formato adaptado da ABNT NBR 6023 · <span id="refs-n"></span></p></div>
+      <button class="ghost" id="refs-copy" type="button">Copiar referências</button>
+    </div>
+    <ol class="reflist" id="refs-list"></ol>
+    <p class="small">Itens com “[s.d.]” não trazem data no material de origem; autoria pessoal só foi indicada quando consta do próprio documento. Confira os metadados na fonte antes de citar em trabalhos acadêmicos.</p>
+  </div>
+</section>
+
+<footer><div class="wrap">Portal PBL T35 · versão 2 · Material de apoio da disciplina; os parâmetros dos cenários são hipóteses didáticas para exercício, não estimativas de incidentes reais. O registro fica salvo neste navegador.</div></footer>
+
+<script>
+{
+const SECTORS = {"g1": {"code": "G1", "name": "Energia & Redes Elétricas", "subtitle": "Subestações de transmissão, automação SCADA e proteção de linha", "incident": "Industroyer / CrashOverride (2016)", "kpis": [{"label": "Incidente-Âncora", "value": "Kiev · 2016", "helper": "Subestação Pivnichna (antecedido por BlackEnergy em 2015)"}, {"label": "Protocolos Alvo", "value": "IEC 104 / 61850", "helper": "IEC 60870-5-101/104, IEC 61850 e OPC DA sem autenticação"}, {"label": "Módulo de Sabotagem", "value": "DoS SIPROTEC", "helper": "Desativação simultânea de relés de proteção Siemens"}, {"label": "Impacto Físico", "value": "Apagão & Arcos", "helper": "Abertura arbitrária de disjuntores e risco a técnicos de campo"}], "threatSummary": "O Industroyer (CrashOverride), atribuído ao grupo Sandworm, marcou a transição de ataques manuais via VNC/HMI (como em 2015, que deixou 230.000 pessoas sem luz) para a automação cibernética nativa contra redes elétricas. O malware atua como um cliente SCADA ilegítimo comunicando-se diretamente nos protocolos IEC 60870-5-101, IEC 60870-5-104, IEC 61850 e OPC DA para enviar comandos de abertura contínua de disjuntores de alta tensão a RTUs e IEDs, enquanto executa DoS em relés de proteção Siemens SIPROTEC e aciona um módulo wiper para apagar rastros e atrasar a recomposição.", "attackSteps": [{"stage": "01 · Acesso & Mascaramento", "desc": "Comprometimento da rede corporativa/estação de engenharia e instalação de backdoor disfarçado de serviço legítimo do Windows (MITRE T0849)."}, {"stage": "02 · Descoberta OT", "desc": "Varredura da rede da subestação (T0846) e coleta automática de configurações de RTUs, IEDs e servidores OPC (T0802)."}, {"stage": "03 · Abuso de Protocolo & DoS", "desc": "Loop infinito enviando pacotes select-and-execute via IEC 104/61850 (T0855/T0869) + ataque DoS contra relés SIPROTEC (T0814) para inibir proteção."}, {"stage": "04 · Impacto Cinético & Wiper", "desc": "Apagão elétrico em inverno extremo, risco de dano físico a transformadores, falhas em cascata e destruição de logs/discos (T0809)."}], "references": [{"source": "MITRE ATT&CK for ICS", "code": "S0604 / C0025", "title": "Industroyer Software & 2016 Ukraine Electric Power Attack", "detail": "Técnicas mapeadas: T0855 (Unauthorized Command), T0831 (Manipulation of Control), T0803 (Block Command), T0814 (DoS), T0869 (Standard App Protocol), T0809 (Data Destruction)."}, {"source": "CISA & Dragos", "code": "Alert TA17-163A / CRASHOVERRIDE", "title": "CrashOverride Malware Alert & Technical Analysis", "detail": "Alerta federal e relatório técnico detalhando módulos IEC 101/104/61850, exploração do relé SIPROTEC (CVE-2015-5374) e retorno como Industroyer2 em 2022."}, {"source": "Normas & Engenharia", "code": "IEC 62443 / NIST SP 800-82", "title": "Arquitetura de Zonas, Condutos e Proteção de Subestações", "detail": "Exige segmentação de Nível 3/2 (IDMZ), validação física de fluxo de potência e proteção eletromecânica de retaguarda."}], "atamChecklist": [{"id": "g1_c1", "label": "Separação estrita Nível 4 (TI) e Nível 3/2 (OT) via IDMZ sem roteamento direto", "standard": "Purdue / NIST SP 800-82"}, {"id": "g1_c2", "label": "Monitoramento independente de comandos IEC 60870-5-104 e IEC 61850 sem adicionar latência > 4ms em GOOSE", "standard": "ATAM Tempo Real"}, {"id": "g1_c3", "label": "Proteção de retaguarda eletromecânica/isolada imune a pacotes DoS IP (SIPROTEC)", "standard": "IEC 61508 / Retaguarda"}, {"id": "g1_c4", "label": "Estações de engenharia e acesso remoto protegidos por MFA e PAM com gravação de sessão", "standard": "IEC 62443-3-3"}, {"id": "g1_c5", "label": "Backups offline testados de configurações de IEDs/RTUs e protocolo de operação manual em subestação", "standard": "Resiliência Operacional"}, {"id": "g1_c6", "label": "Verificação de plausibilidade física (fluxo de potência) antes de manobras remotas em lote", "standard": "Malha Fechada Física"}], "lab1Steps": ["Identifique o Evento Topo no Bow-Tie: \"Perda de controle de disjuntores e funções de proteção na subestação (Nível 1/2)\".", "Mapeie à esquerda as ameaças: movimento lateral IT→OT, ausência de autenticação no IEC 104/61850 e abuso de estação OPC/SCADA.", "Classifique as barreiras preventivas: quais falharam (rede plana sem IDMZ, protocolo em texto claro) e quais barreiras de engenharia devem ser inseridas.", "Mapeie o fator de escalonamento crítico: o módulo DoS contra relés SIPROTEC (T0814) combinando perda de visão (T0803) com sobrecarga física.", "Avalie no ATAM o trade-off: criptografia pesada pode violar a latência determinística do IEC 61850 GOOSE; priorize segmentação física, listas de permissão e validação baseada em fluxo de potência."]}, "g2": {"code": "G2", "name": "Petroquímica & Processos Críticos", "subtitle": "Sistemas Instrumentados de Segurança (SIS) e plantas de alto risco", "incident": "TRITON / TRISIS / HatMan (2017)", "kpis": [{"label": "Incidente-Âncora", "value": "TRITON · 2017", "helper": "Instalação petroquímica no Oriente Médio (atribuído a TsNIIKhM)"}, {"label": "Alvo & Protocolo", "value": "Triconex / TriStation", "helper": "Controladores SIS Schneider Tricon 3008 (CVE-2018-7522)"}, {"label": "Tática Principal", "value": "Inhibit Response", "helper": "Reprogramação EEPROM PowerPC para suprimir desligamento de emergência"}, {"label": "Barreira que Salvou", "value": "Falha MP (TMR)", "helper": "Bug no malware causou erro de validação redundante → shutdown seguro"}], "threatSummary": "O TRITON (também chamado Trisis ou HatMan) foi o primeiro malware da história projetado especificamente para atacar um Sistema Instrumentado de Segurança (SIS) — a última linha automatizada de defesa física que aciona o desligamento de emergência (trip) diante de sobrepressão, temperatura extrema ou vazamento tóxico. Explorando a vulnerabilidade CVE-2018-7522 nos controladores Schneider Electric Triconex Tricon via protocolo proprietário TriStation (executável trilog.exe + library.zip), o atacante comprometeu a estação de engenharia do SIS a partir da rede corporativa para injetar código em arquitetura PowerPC e desabilitar a lógica de proteção, visando permitir uma sobrecarga catastrófica via DCS. A planta escapou porque um bug no malware provocou divergência entre as unidades redundantes (falha MP), levando o SIS a entrar em estado seguro (failed-safe).", "attackSteps": [{"stage": "01 · Comprometimento IT → OT", "desc": "Acesso inicial provável por phishing na rede corporativa, seguido de movimentação lateral até a estação de engenharia conectada ao SIS."}, {"stage": "02 · Reconhecimento TriStation", "desc": "Coleta de diagramas de processo e configurações dos controladores Triconex Tricon (modelo 3008 v10.0–10.4)."}, {"stage": "03 · Injeção de Firmware SIS", "desc": "Uso do protocolo proprietário TriStation sobre TCP/IP com chave física deixada em modo PROGRAM (não em RUN), permitindo escrita na EEPROM."}, {"stage": "04 · Supressão do Trip (Inhibit Response)", "desc": "Objetivo estrutural de impedir o desligamento de emergência enquanto o DCS induzia sobrecarga física; apenas um bug no malware disparou o shutdown seguro."}], "references": [{"source": "CISA & FBI IC3", "code": "MAR HatMan / TLP:WHITE", "title": "CISA Advisory Triconex (Update B) & FBI IC3 TRITON Alert", "detail": "Documenta a vulnerabilidade nos controladores Triconex v10.0–10.4 (corrigida na v11.3), uso do trilog.exe/library.zip e necessidade de isolamento físico do SIS."}, {"source": "MITRE ATT&CK for ICS", "code": "Inhibit Response Function", "title": "Táticas de Supressão de Segurança & Mandiant TRITON Report", "detail": "Mapeamento da modificação de lógica de segurança (T0878/T0839/T0873) e falha de validação MP entre processadores redundantes TMR."}, {"source": "Engenharia Funcional", "code": "IEC 61508 / IEC 61511", "title": "Safety Integrity Level (SIL 3/4) & Desacoplamento DCS × SIS", "detail": "Estabelece RRF = 1/PFD, arquitetura TMR (2-de-3), seletor chave física em RUN, diodo de dados e intertravamento mecânico passivo."}], "atamChecklist": [{"id": "g2_c1", "label": "SIS isolado em zona própria sem rota roteável a partir do DCS/rede corporativa", "standard": "IEC 62443 / IEC 61511"}, {"id": "g2_c2", "label": "Seletor Chave Física (Key Switch) mantido em RUN e alterações registradas em log físico", "standard": "Hardware SIS"}, {"id": "g2_c3", "label": "Diodo de Dados Unidirecional óptico para exportação de telemetria do SIS", "standard": "Isolamento Cinético"}, {"id": "g2_c4", "label": "Estação de engenharia SIS dedicada, desconectada em operação normal, com allow-listing e PAM", "standard": "CISA / Mandiant"}, {"id": "g2_c5", "label": "Arquitetura TMR (Votação Modular Tripla 2-de-3) verificada para Fail-Safe / Fail-Operational", "standard": "IEC 61508 SIL 3/4"}, {"id": "g2_c6", "label": "Válvulas de alívio mecânico por mola e discos de ruptura dimensionados independentemente de CLP", "standard": "Camada SIL 4 Passiva"}], "lab1Steps": ["Defina o Evento Topo do Bow-Tie: \"Comprometimento da lógica do controlador SIS Triconex (incapacidade de executar trip de emergência)\".", "No lado esquerdo, liste o acesso à estação de engenharia SIS e o fato crítico de a chave física (Key Switch) estar fora da posição RUN.", "No lado direito, destaque a única barreira que funcionou em 2017 (validação interna TMR causando failed-safe por erro do atacante) e o que ocorreria sem ela.", "Adicione barreiras obrigatórias de hardware: Diodo de Dados Unidirecional entre SIS e DCS/TI, Seletor Chave Física bloqueado em RUN e Válvulas de Alívio Mecânico.", "No ATAM, justifique por que proteção puramente em software não atinge SIL 3/4 sob ataque cibernético."]}, "g3": {"code": "G3", "name": "Saúde & Dispositivos Médicos (IoMT)", "subtitle": "Infraestrutura hospitalar, triagem de emergência e suporte à vida", "incident": "Hospital Univ. de Düsseldorf (2020)", "kpis": [{"label": "Incidente-Âncora", "value": "Düsseldorf · 2020", "helper": "Primeiro óbito diretamente atribuído a paralisia por ransomware"}, {"label": "Vetor de Ataque", "value": "Ransomware IT", "helper": "Criptografia de sistemas de gestão, triagem, PACS e LIS"}, {"label": "Mecanismo de Dano", "value": "Atraso TTD / TTR", "helper": "Desvio de ambulâncias e sobrecarga de processos clínicos"}, {"label": "Métrica Econômica", "value": "VSL Indireto", "helper": "Letalidade decorrente de indisponibilidade assistencial"}], "threatSummary": "Em setembro de 2020, um ataque de ransomware contra a infraestrutura de TI do Hospital Universitário de Düsseldorf (Alemanha) paralisou os sistemas de triagem, registro eletrônico, laboratório (LIS) e imagem (PACS), obrigando o pronto-socorro a encerrar admissões urgentes. Uma paciente com aneurisma da aorta em risco iminente precisou ser redirecionada para outro hospital e faleceu devido ao atraso cirúrgico. Diferente do paradigma tradicional de TI, o impacto aqui não decorre apenas do vazamento de dados médicos (LGPD/HIPAA), mas da sobrecarga e interrupção do processo assistencial medida em Tempo até Dano (TTD) e Tempo para Reanimação (TTR). Além disso, dispositivos médicos conectados (IoMT) exigem padrão Fail-Operational, pois o desligamento súbito de suporte à vida é fatal.", "attackSteps": [{"stage": "01 · Exploração de Borda / Phishing", "desc": "Entrada na rede administrativa hospitalar (frequentemente via VPN/serviço exposto não corrigido ou engenharia social)."}, {"stage": "02 · Propagação Lateral em TI Clínica", "desc": "Criptografia simultânea de servidores de admissão, prontuário, PACS (exames de imagem) e LIS (laboratório)."}, {"stage": "03 · Colapso da Triagem & Desvio", "desc": "Incapacidade de processar exames e coordenar salas cirúrgicas; tempo de atendimento ultrapassa o limite TTD (Time Till Damage) dos pacientes graves."}, {"stage": "04 · Consequência Cinética Indireta", "desc": "Óbito confirmado por atraso assistencial (VSL Indireto) e risco operacional caso dispositivos IoMT compartilhem a mesma rede."}], "references": [{"source": "CISA Healthcare Sector", "code": "StopRansomware HPH", "title": "CISA Advisories for Healthcare & Public Health (HPH)", "detail": "Orientações sobre segmentação de redes IoMT, backups offline imutáveis e planos de contingência clínica em papel."}, {"source": "MITRE ATT&CK", "code": "T1486 / Impact", "title": "Data Encrypted for Impact & Interrupção de Missão Crítica", "detail": "Mapeamento de impacto à segurança do paciente, perda de disponibilidade clínica e responsabilidade legal de fornecedores de tecnologia médica."}, {"source": "Simulação Clínica BPMNv2", "code": "TTD / TTR · TR-DGU", "title": "Simulação de Sobrecarga de Processos Médicos em Ciberataques", "detail": "Modela atrasos médios (até +141 min em cenários de sobrecarga) e o cruzamento do limiar TTD (Time Till Damage) de pacientes críticos."}], "atamChecklist": [{"id": "g3_c1", "label": "Dispositivos de suporte à vida projetados em padrão Fail-Operational (sem desligamento por falha de rede)", "standard": "Resiliência Clínica"}, {"id": "g3_c2", "label": "Microsegmentação estrita separando TI administrativa, PACS/LIS e redes de IoMT", "standard": "IEC 62443 / HPH"}, {"id": "g3_c3", "label": "Backups offline testados e imutáveis para prontuário, PACS e configurações clínicas", "standard": "CISA StopRansomware"}, {"id": "g3_c4", "label": "Protocolos de operação manual/degradada exercitados periodicamente para evitar colapso de triagem", "standard": "Continuidade TTD/TTR"}, {"id": "g3_c5", "label": "MFA e gestão de vulnerabilidades em serviços de borda e acessos de fornecedores médicos", "standard": "Zero Trust"}, {"id": "g3_c6", "label": "Validação de integridade clínica independente em equipamentos de dosagem/infusão", "standard": "Safety & Security"}], "lab1Steps": ["Defina o Evento Topo: \"Indisponibilidade súbita dos sistemas de triagem, PACS/LIS e coordenação de emergência\".", "No lado esquerdo, mapeie ransomware em TI corporativa propagando-se para sistemas de missão clínica sem segmentação.", "No lado direito, modele o atraso assistencial (ultrapassagem do TTD/TTR) e o desvio de ambulâncias como fatores de risco à vida (VSL Indireto).", "Insira barreiras mitigadoras específicas de saúde: modo de contingência manual/papel exercitado periodicamente, backups offline de PACS/LIS e microsegmentação de IoMT.", "No ATAM, garanta que dispositivos de suporte à vida operem em padrão Fail-Operational (jamais desligar automaticamente em caso de anomalia de rede)."]}, "g4": {"code": "G4", "name": "Saneamento & Tratamento de Água", "subtitle": "Estações de tratamento (ETA), dosagem química e SCADA remoto", "incident": "Estação de Oldsmar, FL (2021)", "kpis": [{"label": "Incidente-Âncora", "value": "Oldsmar · 2021", "helper": "Estação de tratamento de água na Flórida (EUA)"}, {"label": "Vetor de Ataque", "value": "HMI sem MFA", "helper": "Acesso remoto TeamViewer exposto, senha única e SO sem suporte"}, {"label": "Adulteração Física", "value": "100 → 11.100 ppm", "helper": "Aumento de 111× na dosagem de hidróxido de sódio (soda cáustica)"}, {"label": "População em Risco", "value": "15.000 hab.", "helper": "Risco de envenenamento químico em massa detectado por operador"}], "threatSummary": "Em fevereiro de 2021, um invasor acessou remotamente a estação de trabalho HMI SCADA da estação de tratamento de água de Oldsmar, Flórida, explorando um software de acesso remoto compartilhado (TeamViewer) configurado com senha única, sem Autenticação Multifator (MFA), em sistema operacional sem suporte e exposto diretamente à internet sem firewall. Pela própria interface gráfica, o atacante elevou o parâmetro de dosagem de hidróxido de sódio (soda cáustica / NaOH) de 100 ppm para 11.100 ppm. Um operador atento observou o cursor movendo-se na tela e reverteu imediatamente o comando. Estudos paralelos em plantas experimentais como o testbed SWaT mostram que detectores puramente baseados em Machine Learning sofrem quedas drásticas contra ataques inéditos (AUROC caindo de ~0,88 para 0,315 em validação Leave-One-Attack-Out), provando que a segurança não pode depender apenas de software: intertravamentos mecânicos físicos são indispensáveis.", "attackSteps": [{"stage": "01 · Acesso Remoto Exposto", "desc": "Conexão direta à estação HMI SCADA via software de acesso remoto sem MFA, sem firewall e com credencial compartilhada."}, {"stage": "02 · Sequestro Visual da HMI", "desc": "Controle direto da interface gráfica operacional sem necessidade de exploit avançado de protocolo."}, {"stage": "03 · Adulteração de Dosagem Química", "desc": "Alteração do setpoint de soda cáustica (NaOH) de 100 ppm para 11.100 ppm (MITRE T0855 / T0836)."}, {"stage": "04 · Detecção Humana & Contenção", "desc": "Operador de turno visualizou o movimento anômalo do mouse e reverteu o parâmetro antes que a água contaminada atingisse a rede de 15.000 moradores."}], "references": [{"source": "CISA Advisory", "code": "Alert AA21-042A", "title": "Joint Cybersecurity Advisory: Compromise of U.S. Water Treatment Facility", "detail": "Detalha falhas de controle de acesso em Oldsmar (TeamViewer sem MFA, senha compartilhada, SO legado) e recomendações imediatas para utilities."}, {"source": "MITRE ATT&CK for ICS", "code": "T0855 / T0836", "title": "External Remote Services & Modify Parameter in SCADA HMI", "detail": "Abuso de acesso remoto para alteração de parâmetros críticos de processo químico."}, {"source": "Testbed SWaT (MDPI)", "code": "Leave-One-Attack-Out", "title": "Avaliação Rigorosa de IDS em Sistemas de Tratamento de Água (SWaT)", "detail": "Demonstra que modelos supervisionados (XGBoost) caem de AUROC 0,884 para 0,315 em ataques não vistos, reforçando barreiras físicas determinísticas."}], "atamChecklist": [{"id": "g4_c1", "label": "Remoção total de acesso remoto direto (TeamViewer/RDP) à HMI; uso exclusivo via VPN + Bastion + MFA", "standard": "CISA AA21-042A"}, {"id": "g4_c2", "label": "Intertravamento mecânico direto (placas de orifício/bombas limitadas) impedindo dosagem letal independente de software", "standard": "Isolamento Cinético SIL 4"}, {"id": "g4_c3", "label": "Analisador físico independente de pH acoplado a válvula de corte Fail-Safe por mola", "standard": "IEC 61508 Fail-Safe"}, {"id": "g4_c4", "label": "Substituição de sistemas operacionais sem suporte e eliminação de senhas compartilhadas", "standard": "Higiene Básica OT"}, {"id": "g4_c5", "label": "Firewall industrial entre rede corporativa/internet e rede de controle da ETA", "standard": "Purdue / NIST SP 800-82"}, {"id": "g4_c6", "label": "Monitoramento determinístico baseado na física de processo (não depender só de IDS ML caixa-preta)", "standard": "Lição SWaT"}], "lab1Steps": ["Defina o Evento Topo do Bow-Tie: \"Liberação de água com concentração química cáustica acima do limite biológico seguro\".", "No lado esquerdo, mapeie a exposição direta da HMI à internet, ausência de MFA e sistema operacional sem suporte.", "Registre que a única barreira que funcionou foi a presença fortuita do operador humano observando a tela (altamente frágil se o atacante suprimir a HMI).", "Projete barreiras preventivas (MFA, VPN/IDMZ, remoção de acesso remoto direto) e barreiras mitigadoras físicas SIL 4 (orifício restritor mecânico de vazão, sensores independentes de pH acionando válvula Fail-Safe de desvio).", "No ATAM, compare o custo baixo de intertravamentos mecânicos frente à falibilidade de filtros de rede ou IDS de ML."]}, "g5": {"code": "G5", "name": "Transporte Autônomo (ADS) & Redes CAN", "subtitle": "Sistemas de direção autônoma, IA de visão (AML) e barramento veicular", "incident": "Ataques AML + Injeção CAN (MAIS / VSL)", "kpis": [{"label": "Domínio-Âncora", "value": "ADS & Rede CAN", "helper": "Veículos autônomos e sistemas embarcados com componentes de IA"}, {"label": "Vetores Combinados", "value": "AML_at + CAN", "helper": "Ataques adversariais à visão (AML) / jamming + spoofing em CAN"}, {"label": "Escala de Lesão", "value": "MAIS 0–5 + Fatal", "helper": "Conversão KABCO-MAIS (NHTSA / FMCSA — Tabela 24 USDOT)"}, {"label": "Arquitetura Alvo", "value": "Fail-Operational", "helper": "Fusão sensorial multimodal + gateway CAN + plausibilidade física"}], "threatSummary": "Sistemas de Transporte Autônomo (ADS) combinam dois domínios altamente expostos: (1) componentes de Inteligência Artificial de percepção e decisão, sujeitos a ataques de Aprendizado de Máquina Adversarial (AML_at — perturbações físicas em sinalização ou sensores) e interferência sem fio (wir_jam), cujos impactos segundo frameworks modernos (CV20 / AIRMF) incluem fatalidades e lesões físicas graves; e (2) o barramento CAN (Control Area Network / CANopen / DeviceNet), uma rede em tempo real de baixo custo baseada em CSMA/CA sem autenticação ou criptografia nativa, vulnerável à injeção de quadros maliciosos (frenagem ou esterçamento indevido) e DoS por arbitragem de ID prioritário. Para o cálculo econômico de risco à vida, adota-se a escala clínica MAIS (0 a 5 + Fatalidade) padronizada pelo USDOT/FMCSA como fração direta do VSL.", "attackSteps": [{"stage": "01 · Superfície V2X / Infoentretenimento", "desc": "Comprometimento de módulo conectado (telemática/V2X/porta diagnóstica) ou ataque externo físico/eletromagnético (AML_at / wir_jam) contra câmeras e enlaces."}, {"stage": "02 · Erro de Percepção (IA/ML)", "desc": "Modelo de visão computacional classifica erroneamente obstáculo ou placa de pare sob perturbação adversarial, gerando comando inseguro."}, {"stage": "03 · Injeção / Arbitragem na Rede CAN", "desc": "Nó comprometido envia quadros CAN com ID de alta prioridade sem autenticação para sobrescrever comandos de direção, aceleração ou freio."}, {"stage": "04 · Colisão & Severidade MAIS", "desc": "Impacto cinético no tráfego com severidade distribuída de MAIS 1 (leve: 0,3% do VSL) até MAIS 5 (crítica: 59,3% do VSL) e Fatalidade (100% VSL)."}], "references": [{"source": "USDOT / FMCSA / NHTSA", "code": "Tabela 24 MAIS-VSL", "title": "Guidance on Treatment of VSL & Financial Responsibility for Motor Vehicles", "detail": "Define frações do VSL por severidade MAIS: 1=0,003; 2=0,047; 3=0,105; 4=0,266; 5=0,593; fatalidade=1,0 (valores da planilha T35; VSL USDOT atual US$ 14,2 mi, ano-base 2025)."}, {"source": "Risco de IA & CPS", "code": "AIRMF / CV20 / AML", "title": "A Cybersecurity Risk Analysis Framework for Systems with AI Components", "detail": "Modela portfólios de defesa contra ataques AML_at e wireless jamming (wir_jam) considerando impactos monetários e não monetários (fatalidades e lesões)."}, {"source": "Redes em Tempo Real", "code": "CAN / IEC 61508", "title": "Segurança de Barramento CAN, Fail-Silent e Fail-Operational", "detail": "Exige isolamento de gateway CAN, arquitetura Fail-Operational em direção/frenagem e validação cinemática independente."}], "atamChecklist": [{"id": "g5_c1", "label": "Separação física/lógica via Gateway CAN entre infoentretenimento/V2X e barramento de atuação (freio/direção)", "standard": "Isolamento CAN"}, {"id": "g5_c2", "label": "Fusão sensorial heterogênea (Câmera + Radar + LiDAR) para neutralizar ataques adversariais AML_at", "standard": "AI Risk (AIRMF)"}, {"id": "g5_c3", "label": "Arquitetura Fail-Operational nos atuadores críticos (não pode parar bruscamente em rodovia)", "standard": "IEC 61508 / ISO 26262"}, {"id": "g5_c4", "label": "Comportamento Fail-Silent em nós CAN comprometidos para evitar flooding no barramento CSMA/CA", "standard": "Tempo Real"}, {"id": "g5_c5", "label": "Validação física cinemática independente (leis de colisão/frenagem) vetando comandos absurdos de IA", "standard": "Malha Fechada Física"}, {"id": "g5_c6", "label": "Mapeamento completo da matriz de risco usando severidade MAIS 1–5 e VSL do USDOT", "standard": "USDOT / FMCSA"}], "lab1Steps": ["Defina o Evento Topo do Bow-Tie: \"Perda de percepção confiável da IA ou execução de comando malicioso de direção/freio no barramento CAN\".", "No lado esquerdo, separe os vetores: ataques adversariais físicos/sensoriais (AML_at), jamming sem fio (wir_jam) e injeção de quadros CAN sem autenticação.", "Adicione barreiras preventivas: fusão sensorial redundante (LiDAR + Radar + Câmera) para neutralizar AML em visão, e gateway CAN com isolamento estrito de domínios.", "No lado direito, adicione barreiras mitigadoras: verificação cinemática independente (A-EBS físico) e transição Fail-Silent do nó CAN corrompido + Fail-Operational do atuador.", "No ATAM, equacione o trade-off crítico de latência determinística (< ms em CAN) vs. verificação criptográfica/plausibilidade."]}};
+const PUBS = [{"n": "1", "title": "Instrução T35 - 03_12_2026 - Investimento X Risco em Cybersegurança.md", "kind": "Markdown", "url": "", "note": "Define a diretriz oficial da aula da Semana 08 conduzida pelo Prof. Reginaldo Arakaki, estabelecendo o objetivo pedagógico de conectar investimentos e riscos cibernéticos ao contexto estratégico das organizações.", "cat": "Instrução de Aula e Autoestudos da Turma T35"}, {"n": "2", "title": "Autoestudo 1 - Avaliar Riscos Cibernéticos.md", "kind": "Markdown", "url": "https://www.ibm.com/br-pt/reports/data-breach", "note": "Apresenta o relatório da IBM sobre custos de violação de dados, servindo de ponto de partida para contrastar a visão contábil tradicional de TI com os modelos físicos de TO.", "cat": "Instrução de Aula e Autoestudos da Turma T35"}, {"n": "3", "title": "Autoestudo 2 - Custo das Violações dos Dados.md", "kind": "Markdown", "url": "", "note": "Referencia artigo da Harvard Business Review (p. 38-45) focando na avaliação de riscos cibernéticos voltados às atividades estratégicas principais (*business drivers*), e não à tecnologia em si.", "cat": "Instrução de Aula e Autoestudos da Turma T35"}, {"n": "4", "title": "Além do Vazamento de Dados: Segurança Digital, Riscos Físicos e Valoração da Vida em Sistemas Cibernético-Físicos", "kind": "Markdown", "url": "", "note": "Fonte mestre do notebook, contendo a síntese completa sobre CPS, ataques emblemáticos (TRITON, Industroyer, Düsseldorf, Oldsmar), formulação matemática do VSL/MAIS, IEC 61508/SIL e controles de engenharia física.", "cat": "Instrução de Aula e Autoestudos da Turma T35"}, {"n": "5", "title": "Industroyer (CrashOverride) - the first malware designed to attack power grids | SEQRED", "kind": "URL", "url": "https://seqred.pl/en/blog/industroyer/", "note": "Detalha o ataque à rede elétrica da Ucrânia em 2016, demonstrando a automação maliciosa de protocolos industriais (IEC 60870-5-104, IEC 61850).", "cat": "Fontes de Incidentes Emblemáticos e Ameças Industriais (ICS/OT)"}, {"n": "6", "title": "Industroyer: Biggest threat to industrial control systems since Stuxnet - WeLiveSecurity", "kind": "URL", "url": "https://www.welivesecurity.com/2017/06/12/industroyer-biggest-threat-industrial-control-systems-since-stuxnet/", "note": "Análise técnica da ESET sobre a estrutura modular do Industroyer e seu potencial de destruição física em subestações de energia.", "cat": "Fontes de Incidentes Emblemáticos e Ameças Industriais (ICS/OT)"}, {"n": "7", "title": "WIN32/INDUSTROYER A new threat for industrial control systems", "kind": "PDF", "url": "https://web-assets.esetstatic.com/wls/2017/06/Win32_Industroyer.pdf", "note": "Relatório completo de engenharia reversa da ESET mapeando a interrupção de relés SIPROTEC via negação de serviço.", "cat": "Fontes de Incidentes Emblemáticos e Ameças Industriais (ICS/OT)"}, {"n": "8", "title": "TRITON Malware Remains Threat to Global Critical Infrastructure Industrial Control Systems (ICS) - IC3", "kind": "PDF", "url": "https://www.ic3.gov/CSA/2022/220325.pdf", "note": "Alerta oficial do FBI/CISA/IC3 sobre o malware TRITON direcionado a Sistemas Instrumentados de Segurança (SIS) Schneider Triconex.", "cat": "Fontes de Incidentes Emblemáticos e Ameças Industriais (ICS/OT)"}, {"n": "9", "title": "TRITON Malware | Attackers Deploy New ICS Attack Framework | Google Cloud Blog", "kind": "URL", "url": "https://cloud.google.com/blog/topics/threat-intelligence/attackers-deploy-new-ics-attack-framework-triton", "note": "Análise da Mandiant identificando a exploração do protocolo proprietário TriStation para manipular a memória de controladores SIS.", "cat": "Fontes de Incidentes Emblemáticos e Ameças Industriais (ICS/OT)"}, {"n": "10", "title": "Triton Malware Spearheads Latest Attacks on Industrial Systems | McAfee Blogs - Trellix", "kind": "URL", "url": "https://www.trellix.com/blogs/research/triton-malware-spearheads-latest-generation-of-attacks-on-industrial-systems1/", "note": "Estudo da Trellix/McAfee sobre como o TRITON visou desativar a última barreira de proteção física em plantas petroquímicas.", "cat": "Fontes de Incidentes Emblemáticos e Ameças Industriais (ICS/OT)"}, {"n": "11", "title": "Lessons Learned from the TRITON Malware Attack - Trout Software", "kind": "URL", "url": "https://www.trout.software/blog/lessons-learned-from-the-triton-malware-attack", "note": "Lições de arquitetura extraídas do caso TRITON, enfatizando o uso de seletores de chave física em modo `RUN` e diodos de dados.", "cat": "Fontes de Incidentes Emblemáticos e Ameças Industriais (ICS/OT)"}, {"n": "12", "title": "Biggest healthcare cyber attacks this decade - BCS, The Chartered Institute for IT", "kind": "URL", "url": "https://www.bcs.org/articles-opinion-and-research/biggest-healthcare-cyber-attacks-this-decade/", "note": "Panorama dos maiores ataques a sistemas de saúde, incluindo a paralisia do Hospital Universitário de Düsseldorf e a morte indireta de paciente.", "cat": "Fontes de Incidentes em Saúde e Dispositivos Médicos"}, {"n": "13", "title": "Cyber-attacks are a permanent and substantial threat to health systems: Education must reflect that - PMC", "kind": "URL", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210086/", "note": "Artigo acadêmico defendendo a inclusão de cibersegurança nos currículos de saúde devido a riscos permanentes à vida de pacientes.", "cat": "Fontes de Incidentes em Saúde e Dispositivos Médicos"}, {"n": "14", "title": "Ransomware Attacks on Healthcare Systems: Legal Responsibilities and Risk Management", "kind": "PDF", "url": "https://clprj.com/journal/article/download/20/25", "note": "Avaliação de responsabilidade civil e legal de hospitais em casos de violações digitais que comprometem o atendimento clínico.", "cat": "Fontes de Incidentes em Saúde e Dispositivos Médicos"}, {"n": "15", "title": "Simulating the overload of medical processes due to system failures during a cyberattack", "kind": "URL", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12016121/", "note": "Simulação computacional mostrando como a perda de disponibilidade de TI gera gargalos operacionais e sobrecarga fatal em UTIs e emergências.", "cat": "Fontes de Incidentes em Saúde e Dispositivos Médicos"}, {"n": "16", "title": "Growing Concern on Healthcare Cyberattacks & Need for Cybersecurity - ResearchGate", "kind": "URL", "url": "https://www.researchgate.net/publication/357753537_Growing_Concern_on_Healthcare_Cyberattacks_Need_for_Cybersecurity", "note": "Estudo de revisão sobre a vulnerabilidade de equipamentos médicos conectados (IoMT) e a urgência de governança de riscos.", "cat": "Fontes de Incidentes em Saúde e Dispositivos Médicos"}, {"n": "17", "title": "Value of a statistical life - Wikipedia", "kind": "URL", "url": "https://en.wikipedia.org/wiki/Value_of_a_statistical_life", "note": "Definição conceitual do VSL como a Disposição a Pagar (WTP) agregada por reduções estatísticas de mortalidade.", "cat": "Valoração Econômica do Risco à Vida (VSL e MAIS)"}, {"n": "18", "title": "(PDF) An overview of Value of Statistical Life Estimations-Transportation Perspective", "kind": "URL", "url": "https://www.researchgate.net/publication/388194172_An_overview_of_Value_of_Statistical_Life_Estimations-Transportation_Perspective", "note": "Visão geral sobre estimativas de VSL no setor de transportes, fundamentando os valores regulatórios do USDOT (\\$12.5M).", "cat": "Valoração Econômica do Risco à Vida (VSL e MAIS)"}, {"n": "19", "title": "(PDF) Revisiting EPA's Value per Statistical Life - ResearchGate", "kind": "URL", "url": "https://www.researchgate.net/publication/382587979_Revisiting_EPA's_Value_per_Statistical_Life", "note": "Análise crítica dos valores de VSL utilizados pela Agência de Proteção Ambiental dos EUA (\\$10.0M) e suas fórmulas de atualização inflacionária.", "cat": "Valoração Econômica do Risco à Vida (VSL e MAIS)"}, {"n": "20", "title": "Appendices - ncdot", "kind": "PDF", "url": "https://www.ncdot.gov/divisions/rail/Documents/state-rail-plan-appendices.aspx", "note": "Documento do Departamento de Transportes da Carolina do Norte contendo a tabela de valoração monetária de lesões não fatais pela escala MAIS.", "cat": "Valoração Econômica do Risco à Vida (VSL e MAIS)"}, {"n": "21", "title": "Financial Responsibility Requirements for Commercial Motor Vehicles - FMCSA - Department of Transportation", "kind": "PDF", "url": "https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/Financial-Responsibility-Study.pdf", "note": "Estudo de responsabilidade financeira do USDOT/FMCSA que valida o uso de VSL e MAIS no seguro de frotas e sistemas de transporte.", "cat": "Valoração Econômica do Risco à Vida (VSL e MAIS)"}, {"n": "22", "title": "Economic Impact of IoT Cyber Risk - Analysing past and present to predict the future developments in IoT risk analysis and IoT c - arXiv", "kind": "PDF", "url": "https://arxiv.org/pdf/1810.10322", "note": "Artigo fundador que integra o VSL e modelos econométricos à análise de risco cibernético em dispositivos de Internet das Coisas (IoT).", "cat": "Valoração Econômica do Risco à Vida (VSL e MAIS)"}, {"n": "23", "title": "What Is IEC 61508? Determining Safety Integrity Levels (SILs) | Perforce Software", "kind": "URL", "url": "https://www.perforce.com/blog/qac/what-iec-61508-safety-integrity-levels-sils", "note": "Guia explicativo sobre a norma IEC 61508, definindo os níveis SIL 1 a SIL 4 e a métrica de Fator de Redução de Risco (RRF).", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "24", "title": "IEC 61508 Overview Report - exida", "kind": "PDF", "url": "https://www.exida.com/articles/IEC-61508-Overview.pdf", "note": "Relatório técnico da exida sobre a implementação prática de segurança funcional em sistemas eletrônicos programáveis.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "25", "title": "Assessing Cyber Risks in Hydropower Systems Through HAZOP and Bow-Tie Analysis - arXiv", "kind": "PDF", "url": "https://arxiv.org/pdf/2604.03994", "note": "Estudo aplicando HAZOP cibernético e diagramas Bow-Tie para mapear ameaças e barreiras de segurança em usinas hidrelétricas.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "26", "title": "Security Modelling for Cyber-Physical Systems: A Systematic Literature Review - arXiv", "kind": "PDF", "url": "https://arxiv.org/pdf/2404.07527", "note": "Revisão sistemática da literatura cobrindo os principais métodos de modelagem de segurança e resiliência em CPS.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "27", "title": "Security of Cyber-Physical Systems - arXiv", "kind": "URL", "url": "https://arxiv.org/html/1711.11464v1", "note": "Pesquisa acadêmica sobre os desafios de segurança cibernético-física, destacando o desequilíbrio entre confidencialidade e disponibilidade.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "28", "title": "[1701.04525] Cyber-Physical Systems Security -- A Survey - arXiv", "kind": "URL", "url": "https://arxiv.org/abs/1701.04525", "note": "Survey abrangente categorizando ataques, vulnerabilidades e mecanismos de defesa em ambientes cibernético-físicos.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "29", "title": "Cyber security of OT networks: A tutorial, survey of attacks and overview of current state of defense tools, protocols, & challenges - arXiv", "kind": "URL", "url": "https://arxiv.org/html/2502.14017v4", "note": "Tutorial técnico sobre redes de Tecnologia Operacional (TO), protocolos industriais e ferramentas de defesa cibernética.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "30", "title": "Cybersecurity Threats, Vulnerabilities, Mitigation Measures in Industrial Control and Automation Systems: A Technical Review - ResearchGate", "kind": "URL", "url": "https://www.researchgate.net/publication/368343199_Cybersecurity_Threats_Vulnerabilities_Mitigation_Measures_in_Industrial_Control_and_Automation_Systems_A_Technical_Review", "note": "Revisão técnica sobre mitigação de ameaças em sistemas de automação industrial (ICAS).", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "31", "title": "Cybersecurity of Industrial Control Systems in Oil and Gas Infrastructure - American Journal of Data Science and Analytics", "kind": "PDF", "url": "https://ajdsa-journal.org/index.php/ajdsa/article/download/108/107", "note": "Estudo de caso focado na infraestrutura de óleo e gás, discutindo o impacto de ataques SCADA e intertravamentos mecânicos.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "32", "title": "Rigorous Evaluation of Machine Learning Intrusion Detection for Water Treatment Systems on SWaT Network Traffic - MDPI", "kind": "URL", "url": "https://www.mdpi.com/2076-3417/16/14/7206", "note": "Avaliação empírica de sistemas de detecção de intrusão (IDS) baseados em Machine Learning testados no dataset SWaT (Secure Water Treatment).", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "33", "title": "A Cybersecurity Risk Analysis Framework for Systems with Artificial Intelligence Components - arXiv", "kind": "URL", "url": "https://arxiv.org/html/2401.01630v1", "note": "Framework de análise de risco cibernético para sistemas que incorporam componentes de Inteligência Artificial e aprendizado de máquina.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "34", "title": "A Review of Game Theory and Risk and Reliability Analysis in Infrastructures and Networks", "kind": "URL", "url": "https://www.researchgate.net/publication/390634920_A_Review_of_Game_Theory_and_Risk_and_Reliability_Analysis_in_Infrastructures_and_Networks", "note": "Aplicação da Teoria dos Jogos (modelos FlipIt / Stackelberg) na alocação dinâmica de recursos de defesa contra atacantes adaptativos.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "35", "title": "Glossary for Real Time Computing System - TTTECH", "kind": "URL", "url": "https://www.tttech.com/know-how/glossary", "note": "Glossário técnico de sistemas de tempo real determinísticos, definindo termos como *Fail-Safe*, *Fail-Operational* e *TMR*.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "36", "title": "Università degli Studi della Basilicata - IRIS Unibas", "kind": "PDF", "url": "https://iris.unibas.it/retrieve/7ff930a7-1940-43e9-bf09-c6eb9f345038/SELICATI%20V.%20-%20Innovative%20thermodynamic%20hybrid%20model-based%20and%20data-driven%20techniques%20for%20real%20time%20manufacturing%20sustainability%20assessment.pdf", "note": "Tese de doutorado explorando modelos híbridos termodinâmicos e orientados a dados para validação em tempo real da física do processo.", "cat": "Arquitetura, Engenharia de Segurança Funcional (IEC 61508 / SIL) e Modelagem de Riscos"}, {"n": "A1", "title": "Resiliência Cibernético-Física (apresentação, 12 slides)", "kind": "PPTX — anexo da aula", "url": "", "note": "Do colapso do modelo CIA à resiliência cinética: malha fechada, VSL, escala MAIS, Bow-Tie, ATAM, IEC 61508/SIL e a equação unificada do ROI.", "cat": "Materiais desta aula (anexos)"}, {"n": "A2", "title": "Calculadora_ROI_VSL_Ciberseguranca_T35.xlsx", "kind": "Planilha Excel — anexo da aula", "url": "", "note": "Resumo executivo, calculadora passo a passo do caso do diodo de dados (ROI 38,16%, BCR 1,38×), escala MAIS, matriz de sensibilidade e verificações automáticas.", "cat": "Materiais desta aula (anexos)"}, {"n": "A3", "title": "Roteiro_Aula_T35_Investimento_Risco_Ciberseguranca.md", "kind": "Markdown — roteiro unificado de 100 minutos", "url": "", "note": "Blocos 1–3, quadro dos 5 setores, paralelo PDCA × ATAM × Bow-Tie, malha fechada, demonstração numérica do VSL e o compêndio das 36 fontes listadas acima.", "cat": "Materiais desta aula (anexos)"}, {"n": "A4", "title": "Roteiro Interativo de Navegação PBL — Turma T35 (versão 1 do site)", "kind": "HTML — anexo", "url": "", "note": "Primeira versão do portal; os textos de ameaça, etapas de ataque, fontes e checklists ATAM de cada grupo foram reaproveitados nesta versão.", "cat": "Materiais desta aula (anexos)"}];
+const REFS = [{"n": "33", "t": "A CYBERSECURITY risk analysis framework for systems with artificial intelligence components. <b>arXiv</b>, 2401.01630, 2024. Disponível em: https://arxiv.org/html/2401.01630v1. Acesso em: 28 nov. 2026.", "u": "https://arxiv.org/html/2401.01630v1"}, {"n": "34", "t": "A REVIEW of game theory and risk and reliability analysis in infrastructures and networks. <b>ResearchGate</b>, [s.d.]. Disponível em: https://www.researchgate.net/publication/390634920_A_Review_of_Game_Theory_and_Risk_and_Reliability_Analysis_in_Infrastructures_and_Networks. Acesso em: 28 nov. 2026.", "u": "https://www.researchgate.net/publication/390634920_A_Review_of_Game_Theory_and_Risk_and_Reliability_Analysis_in_Infrastructures_and_Networks"}, {"n": "4", "t": "ALÉM do vazamento de dados: segurança digital, riscos físicos e valoração da vida em sistemas cibernético-físicos. Documento-síntese do caderno de fontes da Turma T35, 2026.", "u": ""}, {"n": "18", "t": "AN OVERVIEW of value of statistical life estimations: transportation perspective. <b>ResearchGate</b>, [s.d.]. Disponível em: https://www.researchgate.net/publication/388194172_An_overview_of_Value_of_Statistical_Life_Estimations-Transportation_Perspective. Acesso em: 28 nov. 2026.", "u": "https://www.researchgate.net/publication/388194172_An_overview_of_Value_of_Statistical_Life_Estimations-Transportation_Perspective"}, {"n": "A2", "t": "ARAKAKI, R. <b>Calculadora ROI VSL Cibersegurança T35</b>. Planilha eletrônica (.xlsx). São Paulo, 2026. Material de aula.", "u": ""}, {"n": "1", "t": "ARAKAKI, R. <b>Instrução T35</b>: investimento × risco em cibersegurança. Encontro de instrução, Semana 08, 3 dez. 2026. Material de aula.", "u": ""}, {"n": "A3", "t": "ARAKAKI, R. <b>Roteiro unificado de aula</b>: investimento × risco e cibersegurança em sistemas cibernético-físicos (CPS). São Paulo, 2026. 100 min. Material de aula.", "u": ""}, {"n": "25", "t": "ASSESSING cyber risks in hydropower systems through HAZOP and bow-tie analysis. <b>arXiv</b>, 2604.03994, 2026. Disponível em: https://arxiv.org/pdf/2604.03994. Acesso em: 28 nov. 2026.", "u": "https://arxiv.org/pdf/2604.03994"}, {"n": "12", "t": "BCS, THE CHARTERED INSTITUTE FOR IT. <b>Biggest healthcare cyber attacks this decade</b>. Swindon: BCS, [s.d.]. Disponível em: https://www.bcs.org/articles-opinion-and-research/biggest-healthcare-cyber-attacks-this-decade/. Acesso em: 28 nov. 2026.", "u": "https://www.bcs.org/articles-opinion-and-research/biggest-healthcare-cyber-attacks-this-decade/"}, {"n": "29", "t": "CYBER security of OT networks: a tutorial, survey of attacks and overview of current state of defense tools, protocols, &amp; challenges. <b>arXiv</b>, 2502.14017, 2025. Disponível em: https://arxiv.org/html/2502.14017v4. Acesso em: 28 nov. 2026.", "u": "https://arxiv.org/html/2502.14017v4"}, {"n": "13", "t": "CYBER-ATTACKS are a permanent and substantial threat to health systems: education must reflect that. <b>PubMed Central (PMC)</b>, [s.d.]. Artigo PMC9210086. Disponível em: https://pmc.ncbi.nlm.nih.gov/articles/PMC9210086/. Acesso em: 28 nov. 2026.", "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9210086/"}, {"n": "28", "t": "CYBER-PHYSICAL systems security: a survey. <b>arXiv</b>, 1701.04525, 2017. Disponível em: https://arxiv.org/abs/1701.04525. Acesso em: 28 nov. 2026.", "u": "https://arxiv.org/abs/1701.04525"}, {"n": "31", "t": "CYBERSECURITY of industrial control systems in oil and gas infrastructure. <b>American Journal of Data Science and Analytics</b>, [s.d.]. Artigo (PDF). Disponível em: https://ajdsa-journal.org/index.php/ajdsa/article/download/108/107. Acesso em: 28 nov. 2026.", "u": "https://ajdsa-journal.org/index.php/ajdsa/article/download/108/107"}, {"n": "30", "t": "CYBERSECURITY threats, vulnerabilities, mitigation measures in industrial control and automation systems: a technical review. <b>ResearchGate</b>, [s.d.]. Disponível em: https://www.researchgate.net/publication/368343199_Cybersecurity_Threats_Vulnerabilities_Mitigation_Measures_in_Industrial_Control_and_Automation_Systems_A_Technical_Review. Acesso em: 28 nov. 2026.", "u": "https://www.researchgate.net/publication/368343199_Cybersecurity_Threats_Vulnerabilities_Mitigation_Measures_in_Industrial_Control_and_Automation_Systems_A_Technical_Review"}, {"n": "22", "t": "ECONOMIC impact of IoT cyber risk: analysing past and present to predict the future developments in IoT risk analysis and IoT cyber insurance. <b>arXiv</b>, 1810.10322, 2018. Disponível em: https://arxiv.org/pdf/1810.10322. Acesso em: 28 nov. 2026.", "u": "https://arxiv.org/pdf/1810.10322"}, {"n": "6", "t": "ESET. <b>Industroyer</b>: biggest threat to industrial control systems since Stuxnet. WeLiveSecurity, 12 jun. 2017. Disponível em: https://www.welivesecurity.com/2017/06/12/industroyer-biggest-threat-industrial-control-systems-since-stuxnet/. Acesso em: 28 nov. 2026.", "u": "https://www.welivesecurity.com/2017/06/12/industroyer-biggest-threat-industrial-control-systems-since-stuxnet/"}, {"n": "7", "t": "ESET. <b>Win32/Industroyer</b>: a new threat for industrial control systems. [S.l.]: ESET, 2017. Relatório técnico (PDF). Disponível em: https://web-assets.esetstatic.com/wls/2017/06/Win32_Industroyer.pdf. Acesso em: 28 nov. 2026.", "u": "https://web-assets.esetstatic.com/wls/2017/06/Win32_Industroyer.pdf"}, {"n": "24", "t": "EXIDA. <b>IEC 61508 overview report</b>. Sellersville: exida, [s.d.]. Relatório (PDF). Disponível em: https://www.exida.com/articles/IEC-61508-Overview.pdf. Acesso em: 28 nov. 2026.", "u": "https://www.exida.com/articles/IEC-61508-Overview.pdf"}, {"n": "8", "t": "FEDERAL BUREAU OF INVESTIGATION; INTERNET CRIME COMPLAINT CENTER (IC3). <b>TRITON malware remains threat to global critical infrastructure industrial control systems (ICS)</b>. Washington, DC: FBI/IC3, 2022. Alerta conjunto (PDF). Disponível em: https://www.ic3.gov/CSA/2022/220325.pdf. Acesso em: 28 nov. 2026.", "u": "https://www.ic3.gov/CSA/2022/220325.pdf"}, {"n": "21", "t": "FEDERAL MOTOR CARRIER SAFETY ADMINISTRATION (FMCSA). <b>Financial responsibility requirements for commercial motor vehicles</b>. Washington, DC: U.S. Department of Transportation, [s.d.]. Estudo (PDF). Disponível em: https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/Financial-Responsibility-Study.pdf. Acesso em: 28 nov. 2026.", "u": "https://www.fmcsa.dot.gov/sites/fmcsa.dot.gov/files/docs/Financial-Responsibility-Study.pdf"}, {"n": "16", "t": "GROWING concern on healthcare cyberattacks &amp; need for cybersecurity. <b>ResearchGate</b>, [s.d.]. Disponível em: https://www.researchgate.net/publication/357753537_Growing_Concern_on_Healthcare_Cyberattacks_Need_for_Cybersecurity. Acesso em: 28 nov. 2026.", "u": "https://www.researchgate.net/publication/357753537_Growing_Concern_on_Healthcare_Cyberattacks_Need_for_Cybersecurity"}, {"n": "3", "t": "HARVARD BUSINESS REVIEW. Artigo sobre avaliação de riscos cibernéticos com foco nas ameaças às atividades principais do negócio. <b>Harvard Business Review</b>, p. 38-45. Material do Autoestudo 2 (Semana 08).", "u": ""}, {"n": "2", "t": "IBM. <b>Cost of a Data Breach Report 2024</b>. [S.l.]: IBM Security, 2024. Material do Autoestudo 1 (Semana 08). Disponível em: https://www.ibm.com/br-pt/reports/data-breach. Acesso em: 28 nov. 2026.", "u": "https://www.ibm.com/br-pt/reports/data-breach"}, {"n": "9", "t": "MANDIANT; GOOGLE CLOUD. <b>Attackers deploy new ICS attack framework “TRITON”</b>. Google Cloud Blog, [s.d.]. Disponível em: https://cloud.google.com/blog/topics/threat-intelligence/attackers-deploy-new-ics-attack-framework-triton. Acesso em: 28 nov. 2026.", "u": "https://cloud.google.com/blog/topics/threat-intelligence/attackers-deploy-new-ics-attack-framework-triton"}, {"n": "20", "t": "NORTH CAROLINA DEPARTMENT OF TRANSPORTATION (NCDOT). <b>State rail plan</b>: appendices. Raleigh: NCDOT, [s.d.]. Disponível em: https://www.ncdot.gov/divisions/rail/Documents/state-rail-plan-appendices.aspx. Acesso em: 28 nov. 2026.", "u": "https://www.ncdot.gov/divisions/rail/Documents/state-rail-plan-appendices.aspx"}, {"n": "23", "t": "PERFORCE SOFTWARE. <b>What is IEC 61508?</b> Determining safety integrity levels (SILs). [S.l.]: Perforce, [s.d.]. Disponível em: https://www.perforce.com/blog/qac/what-iec-61508-safety-integrity-levels-sils. Acesso em: 28 nov. 2026.", "u": "https://www.perforce.com/blog/qac/what-iec-61508-safety-integrity-levels-sils"}, {"n": "14", "t": "RANSOMWARE attacks on healthcare systems: legal responsibilities and risk management. <b>CLPRJ Journal</b>, [s.d.]. Artigo (PDF). Disponível em: https://clprj.com/journal/article/download/20/25. Acesso em: 28 nov. 2026.", "u": "https://clprj.com/journal/article/download/20/25"}, {"n": "A1", "t": "RESILIÊNCIA cibernético-física: da falência do modelo CIA à engenharia de resiliência cinética — VSL, Bow-Tie e ATAM. 12 slides. Material de aula da Turma T35, 2026.", "u": ""}, {"n": "19", "t": "REVISITING EPA’s value per statistical life. <b>ResearchGate</b>, [s.d.]. Disponível em: https://www.researchgate.net/publication/382587979_Revisiting_EPA's_Value_per_Statistical_Life. Acesso em: 28 nov. 2026.", "u": "https://www.researchgate.net/publication/382587979_Revisiting_EPA's_Value_per_Statistical_Life"}, {"n": "32", "t": "RIGOROUS evaluation of machine learning intrusion detection for water treatment systems on SWaT network traffic. <b>Applied Sciences</b>, Basel: MDPI, v. 16, n. 14, art. 7206. Disponível em: https://www.mdpi.com/2076-3417/16/14/7206. Acesso em: 28 nov. 2026.", "u": "https://www.mdpi.com/2076-3417/16/14/7206"}, {"n": "26", "t": "SECURITY modelling for cyber-physical systems: a systematic literature review. <b>arXiv</b>, 2404.07527, 2024. Disponível em: https://arxiv.org/pdf/2404.07527. Acesso em: 28 nov. 2026.", "u": "https://arxiv.org/pdf/2404.07527"}, {"n": "27", "t": "SECURITY of cyber-physical systems. <b>arXiv</b>, 1711.11464, 2017. Disponível em: https://arxiv.org/html/1711.11464v1. Acesso em: 28 nov. 2026.", "u": "https://arxiv.org/html/1711.11464v1"}, {"n": "36", "t": "SELICATI, V. <b>Innovative thermodynamic hybrid model-based and data-driven techniques for real time manufacturing sustainability assessment</b>. Tese (Doutorado) – Università degli Studi della Basilicata, Potenza, [s.d.]. Disponível em: https://iris.unibas.it/retrieve/7ff930a7-1940-43e9-bf09-c6eb9f345038/SELICATI%20V.%20-%20Innovative%20thermodynamic%20hybrid%20model-based%20and%20data-driven%20techniques%20for%20real%20time%20manufacturing%20sustainability%20assessment.pdf. Acesso em: 28 nov. 2026.", "u": "https://iris.unibas.it/retrieve/7ff930a7-1940-43e9-bf09-c6eb9f345038/SELICATI%20V.%20-%20Innovative%20thermodynamic%20hybrid%20model-based%20and%20data-driven%20techniques%20for%20real%20time%20manufacturing%20sustainability%20assessment.pdf"}, {"n": "5", "t": "SEQRED. <b>Industroyer (CrashOverride)</b>: the first malware designed to attack power grids. [S.l.]: SEQRED, [s.d.]. Disponível em: https://seqred.pl/en/blog/industroyer/. Acesso em: 28 nov. 2026.", "u": "https://seqred.pl/en/blog/industroyer/"}, {"n": "15", "t": "SIMULATING the overload of medical processes due to system failures during a cyberattack. <b>PubMed Central (PMC)</b>, [s.d.]. Artigo PMC12016121. Disponível em: https://pmc.ncbi.nlm.nih.gov/articles/PMC12016121/. Acesso em: 28 nov. 2026.", "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12016121/"}, {"n": "10", "t": "TRELLIX. <b>Triton malware spearheads latest attacks on industrial systems</b>. McAfee Blogs / Trellix Research, [s.d.]. Disponível em: https://www.trellix.com/blogs/research/triton-malware-spearheads-latest-generation-of-attacks-on-industrial-systems1/. Acesso em: 28 nov. 2026.", "u": "https://www.trellix.com/blogs/research/triton-malware-spearheads-latest-generation-of-attacks-on-industrial-systems1/"}, {"n": "11", "t": "TROUT SOFTWARE. <b>Lessons learned from the TRITON malware attack</b>. [S.l.]: Trout Software, [s.d.]. Disponível em: https://www.trout.software/blog/lessons-learned-from-the-triton-malware-attack. Acesso em: 28 nov. 2026.", "u": "https://www.trout.software/blog/lessons-learned-from-the-triton-malware-attack"}, {"n": "35", "t": "TTTECH. <b>Glossary for real time computing system</b>. Viena: TTTech, [s.d.]. Disponível em: https://www.tttech.com/know-how/glossary. Acesso em: 28 nov. 2026.", "u": "https://www.tttech.com/know-how/glossary"}, {"n": "17", "t": "VALUE of a statistical life. In: <b>Wikipedia</b>: the free encyclopedia. [S.l.]: Wikimedia Foundation, [s.d.]. Disponível em: https://en.wikipedia.org/wiki/Value_of_a_statistical_life. Acesso em: 28 nov. 2026.", "u": "https://en.wikipedia.org/wiki/Value_of_a_statistical_life"}];
+// ===== Modelo econômico-cinético (testável em Node) =====
+const MAIS_W = [0.003, 0.047, 0.105, 0.266, 0.593]; // MAIS 1..5 como fração do VSL (planilha T35 / USDOT)
+const VSL_OPTIONS = [
+  { v: 14200000, l: 'US$ 14,2 mi — USDOT, ano-base 2025' },
+  { v: 13700000, l: 'US$ 13,7 mi — USDOT, ano-base 2024' },
+  { v: 12500000, l: 'US$ 12,5 mi — USDOT 2022 (base da planilha T35)' },
+  { v: 10000000, l: 'US$ 10,0 mi — US EPA (valor do roteiro)' },
+  { v: 7500000, l: 'US$ 7,5 mi — cenário conservador' }
+];
+
+function B(name, side, type, tag, eff, status, capex, opex) {
+  return { name, side, type, tag, eff, status, capex: capex || 0, opex: opex || 0, on: true };
+}
+
+const DEFAULTS = {
+  g1: {
+    P0: 0.06, C0: 0.25, Nf: 2, Ninj: 6, mais: 3, assets: 6e6, interr: 18e6, data: 1.5e6, env: 0,
+    barriers: [
+      B('Firewall corporativo', 'prev', 'logica', 'rede-ti', 0.5, 'existente'),
+      B('Antivírus na estação de engenharia', 'prev', 'logica', 'rede-ti', 0.4, 'existente'),
+      B('Segmentação IDMZ (IEC 62443)', 'prev', 'logica', 'idmz', 0.75, 'proposta', 450000, 40000),
+      B('MFA + PAM no acesso remoto', 'prev', 'logica', 'identidade', 0.6, 'proposta', 120000, 25000),
+      B('Validação física do fluxo de potência', 'prev', 'logica', 'fisica-processo', 0.5, 'proposta', 200000, 20000),
+      B('Operação manual de campo', 'mit', 'humana', 'campo', 0.5, 'existente'),
+      B('Relés eletromecânicos de retaguarda', 'mit', 'fisica', 'retaguarda', 0.7, 'proposta', 300000, 10000)
+    ]
+  },
+  g2: {
+    P0: 0.02, C0: 0.3, Nf: 5, Ninj: 2, mais: 4, assets: 120e6, interr: 60e6, data: 0.8e6, env: 25e6,
+    barriers: [
+      B('Firewall TI/TO', 'prev', 'logica', 'rede', 0.5, 'existente'),
+      B('Senha na estação de engenharia SIS', 'prev', 'logica', 'rede', 0.3, 'existente'),
+      B('Chave física (key switch) travada em RUN', 'prev', 'fisica', 'chave', 0.9, 'proposta', 20000, 5000),
+      B('Diodo de dados unidirecional', 'prev', 'fisica', 'diodo', 0.95, 'proposta', 500000, 25000),
+      B('Estação SIS dedicada + allow-list', 'prev', 'logica', 'rede', 0.6, 'proposta', 80000, 15000),
+      B('Votação TMR 2-de-3 do SIS', 'mit', 'logica', 'sis', 0.6, 'existente'),
+      B('Válvula de alívio por mola / disco de ruptura', 'mit', 'fisica', 'mecanico', 0.9, 'proposta', 150000, 10000)
+    ]
+  },
+  g3: {
+    P0: 0.35, C0: 0.2, Nf: 1, Ninj: 4, mais: 3, assets: 0.5e6, interr: 15e6, data: 9.77e6, env: 0,
+    barriers: [
+      B('Filtro de e-mail', 'prev', 'logica', 'ti', 0.5, 'existente'),
+      B('EDR nos servidores', 'prev', 'logica', 'ti', 0.5, 'existente'),
+      B('Microsegmentação TI × clínica × IoMT', 'prev', 'logica', 'segmentacao', 0.65, 'proposta', 250000, 40000),
+      B('MFA + patch prioritário na borda', 'prev', 'logica', 'identidade', 0.55, 'proposta', 90000, 30000),
+      B('Contingência manual exercitada (papel)', 'mit', 'procedimento', 'contingencia', 0.6, 'proposta', 40000, 30000),
+      B('Backups offline imutáveis (PACS/LIS)', 'mit', 'fisica', 'backup', 0.5, 'proposta', 120000, 20000)
+    ]
+  },
+  g4: {
+    P0: 0.08, C0: 0.15, Nf: 3, Ninj: 300, mais: 2, assets: 0.3e6, interr: 1.5e6, data: 0.2e6, env: 2e6,
+    barriers: [
+      B('Senha compartilhada no acesso remoto', 'prev', 'logica', 'remoto', 0.2, 'existente'),
+      B('Fim do acesso remoto direto: VPN + bastion + MFA', 'prev', 'logica', 'identidade', 0.8, 'proposta', 60000, 8000),
+      B('Firewall industrial entre TI e ETA', 'prev', 'logica', 'rede', 0.6, 'proposta', 40000, 6000),
+      B('Orifício restritor mecânico na dosadora', 'prev', 'fisica', 'mecanico', 0.95, 'proposta', 30000, 2000),
+      B('Operador atento à HMI', 'mit', 'humana', 'operador', 0.6, 'existente'),
+      B('Analisador de pH independente + válvula fail-safe', 'mit', 'fisica', 'ph', 0.9, 'proposta', 50000, 6000)
+    ]
+  },
+  g5: {
+    P0: 0.1, C0: 0.3, Nf: 2, Ninj: 6, mais: 3, assets: 2e6, interr: 40e6, data: 3e6, env: 0, vsl: 14200000,
+    barriers: [
+      B('Firewall do módulo telemático', 'prev', 'logica', 'telematica', 0.4, 'existente'),
+      B('Gateway CAN com domínios isolados', 'prev', 'logica', 'can', 0.75, 'proposta', 500000, 60000),
+      B('IDS de barramento CAN', 'prev', 'logica', 'can', 0.5, 'proposta', 200000, 40000),
+      B('Fusão sensorial câmera + radar + LiDAR', 'prev', 'fisica', 'percepcao', 0.6, 'proposta', 400000, 30000),
+      B('Monitor cinemático independente (AEB)', 'mit', 'fisica', 'aeb', 0.7, 'proposta', 100000, 10000),
+      B('Nó fail-silent + atuador fail-operational', 'mit', 'logica', 'redundancia', 0.5, 'proposta', 150000, 15000)
+    ]
+  }
+};
+
+function defaultSim(gid) {
+  const d = JSON.parse(JSON.stringify(DEFAULTS[gid]));
+  return Object.assign({ vsl: 12500000, H: 10, r: 0.08, g: 0.15, d: 0.1, pdca: 1, pdcaPct: 0.1, setpoint: 0 }, d);
+}
+
+// eficácia de uma barreira no ano t (t = 1..H) dado o tempo desde a última renovação PDCA
+function effAt(b, age, s) {
+  if (b.type === 'fisica') return b.eff;            // barreira física não "aprende" com o atacante
+  return b.eff * Math.pow(1 - s.d, age);            // lógica, humana, procedimento erodem
+}
+
+// combina barreiras: mesma tag = infraestrutura compartilhada → um exploit derruba todas (vale a melhor)
+function passFraction(list, age, s) {
+  const byTag = {};
+  list.forEach(b => {
+    const e = effAt(b, age, s);
+    byTag[b.tag] = Math.max(byTag[b.tag] || 0, e);
+  });
+  return Object.values(byTag).reduce((p, e) => p * (1 - e), 1);
+}
+
+function consequence(s) {
+  const w = MAIS_W[(s.mais || 1) - 1] || 0;
+  return {
+    human: (s.Nf + s.Ninj * w) * s.vsl,
+    physical: s.assets + s.env,
+    interr: s.interr,
+    data: s.data
+  };
+}
+
+// risco anual (US$/ano) por lente, para um cenário de barreiras e uma idade
+function riskYear(s, t, invest, pdcaOn) {
+  const P0t = s.P0 * Math.pow(1 + s.g, t - 1);
+  const active = s.barriers.filter(b => b.on && (invest || b.status === 'existente'));
+  const ageExisting = t - 1;
+  const ageInvest = (pdcaOn && s.pdca > 0) ? (t - 1) % s.pdca : t - 1;
+  const age = invest ? ageInvest : ageExisting;
+  const pTop = P0t * passFraction(active.filter(b => b.side === 'prev'), age, s);
+  const M = passFraction(active.filter(b => b.side === 'mit'), age, s);
+  const c = consequence(s);
+  const ti = pTop * c.data;
+  const core = ti + pTop * M * c.interr + pTop * s.C0 * M * s.assets;
+  const cps = core + pTop * s.C0 * M * (c.human + s.env);
+  return { pTop, M, ti, core, cps };
+}
+
+function evaluate(s, pdcaOn) {
+  if (pdcaOn === undefined) pdcaOn = s.pdca > 0;
+  const prop = s.barriers.filter(b => b.on && b.status === 'proposta');
+  const capex = prop.reduce((a, b) => a + (+b.capex || 0), 0);
+  const opex = prop.reduce((a, b) => a + (+b.opex || 0), 0);
+  const lenses = ['ti', 'core', 'cps'];
+  const acc = {}; lenses.forEach(l => acc[l] = { pvB: 0 });
+  let pvC = capex; const years = [];
+  const cumB = {}; lenses.forEach(l => cumB[l] = 0);
+  let cumC = capex; const payback = {};
+  for (let t = 1; t <= s.H; t++) {
+    const df = 1 / Math.pow(1 + s.r, t);
+    const sem = riskYear(s, t, false, false);
+    const com = riskYear(s, t, true, pdcaOn);
+    const pdcaCost = (pdcaOn && s.pdca > 0 && t > 1 && (t - 1) % s.pdca === 0) ? s.pdcaPct * capex : 0;
+    const cost = (opex + pdcaCost) * df;
+    pvC += cost; cumC += cost;
+    lenses.forEach(l => {
+      const b = (sem[l] - com[l]) * df;
+      acc[l].pvB += b; cumB[l] += b;
+      if (payback[l] === undefined && cumB[l] >= cumC) payback[l] = t;
+    });
+    years.push({ t, sem, com });
+  }
+  const out = { capex, opex, pvC, years, pTopSem: years[0].sem.pTop, pTopCom: years[0].com.pTop, lens: {} };
+  lenses.forEach(l => {
+    const pvB = acc[l].pvB;
+    out.lens[l] = {
+      pvB, npv: pvB - pvC, roi: pvC > 0 ? (pvB - pvC) / pvC : 0, bcr: pvC > 0 ? pvB / pvC : 0,
+      payback: payback[l], breakEvenP0: pvB > 0 ? s.P0 * pvC / pvB : Infinity
+    };
+  });
+  return out;
+}
+
+// ===== Cartas Red Team: o adversário inteligente e sem restrições éticas =====
+const RED_CARDS = [
+  { id: 'supply', title: 'Cadeia de suprimentos comprometida',
+    text: 'Uma atualização assinada do fornecedor traz implante. A barreira lógica proposta mais forte deixa de funcionar.',
+    apply: s => { const c = s.barriers.filter(b => b.status === 'proposta' && b.type === 'logica').sort((a, b) => b.eff - a.eff)[0]; if (c) c.eff = 0; return c ? 'Zerada: ' + c.name : 'Nenhuma barreira lógica proposta — a carta não pega.'; } },
+  { id: 'insider', title: 'Credencial privilegiada vazada',
+    text: 'Um prestador tem a senha e o token copiados. Barreiras de identidade e acesso remoto caem.',
+    apply: s => { const hit = s.barriers.filter(b => /ident|remoto/.test(b.tag)); hit.forEach(b => b.eff = 0); return hit.length ? 'Zeradas: ' + hit.map(b => b.name).join('; ') : 'Sem barreira de identidade — a exposição já era total.'; } },
+  { id: 'zeroday', title: 'Zero-day no protocolo industrial',
+    text: 'Um exploit inédito fica à venda. A frequência de tentativas que chegam ao processo triplica.',
+    apply: s => { s.P0 = Math.min(1, s.P0 * 3); return 'P(A) inicial ×3'; } },
+  { id: 'blind', title: 'HMI cegada: alarmes suprimidos',
+    text: 'O atacante reproduz telas normais enquanto age. Barreiras humanas não enxergam nada.',
+    apply: s => { const hit = s.barriers.filter(b => b.type === 'humana'); hit.forEach(b => b.eff = 0); return hit.length ? 'Zeradas: ' + hit.map(b => b.name).join('; ') : 'O grupo não depende de vigilância humana — bom sinal.'; } },
+  { id: 'hybrid', title: 'Ataque híbrido coordenado',
+    text: 'Ciberataque combinado com sabotagem física e desinformação. Equipes de resposta chegam tarde.',
+    apply: s => { s.barriers.filter(b => b.side === 'mit').forEach(b => b.eff *= 0.5); s.C0 = Math.min(1, s.C0 * 1.5); return 'Barreiras mitigadoras ×0,5 e P(consequência | evento) ×1,5'; } },
+  { id: 'ai', title: 'IA ofensiva automatiza a exploração',
+    text: 'O adversário aprende duas vezes mais rápido. Defesas lógicas envelhecem em meses, não anos.',
+    apply: s => { s.g *= 2; s.d = Math.min(0.9, s.d * 2); return 'Crescimento do adversário ×2 e erosão das barreiras ×2'; } },
+  { id: 'shared', title: 'Ponto cego lógico',
+    text: 'Descobre-se que todas as barreiras lógicas passam pela mesma rede de gestão. Um único ponto derruba todas.',
+    apply: s => { s.barriers.filter(b => b.type === 'logica').forEach(b => b.tag = 'rede-compartilhada'); return 'Barreiras lógicas agora compartilham infraestrutura'; } }
+];
+
+function stress(s, cardId) {
+  const c = RED_CARDS.find(x => x.id === cardId);
+  const s2 = JSON.parse(JSON.stringify(s));
+  const note = c.apply(s2);
+  return { s2, note };
+}
+
+
+// ===== Utilidades =====
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const GIDS = ['g1', 'g2', 'g3', 'g4', 'g5'];
+function usd(v) {
+  const n = Number(v) || 0, a = Math.abs(n), s = n < 0 ? '−' : '';
+  if (a >= 1e9) return s + 'US$ ' + (a / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' bi';
+  if (a >= 1e6) return s + 'US$ ' + (a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi';
+  if (a >= 1e3) return s + 'US$ ' + (a / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil';
+  return s + 'US$ ' + a.toFixed(0);
+}
+const pct = v => (Number.isFinite(v) ? (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + '%' : '—');
+const sci = v => (v >= 0.001 ? v.toLocaleString('pt-BR', { maximumFractionDigits: 4 }) : v.toExponential(1).replace('.', ','));
+const TYPE_L = { logica: 'lógica', fisica: 'física', humana: 'humana', procedimento: 'procedimento' };
+const LENS_L = { ti: 'TI clássica', core: 'Negócio principal', cps: 'CPS com VSL' };
+
+// ===== Estado =====
+const KEY = 't35-pbl-v2';
+function newGroup(gid) {
+  const checks = {}; SECTORS[gid].atamChecklist.forEach(c => checks[c.id] = false);
+  const sim = defaultSim(gid);
+  sim.setpoint = Math.round(evaluate(sim).years[0].sem.cps * 0.05 / 1000) * 1000;
+  return { sim, checks, pdcaT: { p: '', d: '', c: '', a: '' }, members: '', tradeoff: TRADEOFFS[0], verdict: '', parecer: '', cards: [], validated: false, savedAt: '' };
+}
+const TRADEOFFS = ['Segurança funcional × latência em tempo real', 'Isolamento físico × manutenção remota', 'Disponibilidade contínua (fail-operational) × CAPEX', 'Segurança cibernética × continuidade clínica/operacional', 'Detecção por IA × previsibilidade determinística'];
+const VERDICTS = ['Aprovar o investimento agora', 'Aprovar em fases (barreiras físicas e MFA primeiro)', 'Redesenhar a contramedida', 'Rejeitar: risco já está abaixo do apetite'];
+let S = { sub: {}, groups: {}, imported: {} };
+GIDS.forEach(g => { S.groups[g] = newGroup(g); S.sub[g] = 'ameaca'; });
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (saved && saved.groups) GIDS.forEach(g => { if (saved.groups[g]) S.groups[g] = Object.assign(newGroup(g), saved.groups[g]); if (saved.sub && saved.sub[g]) S.sub[g] = saved.sub[g]; });
+  if (saved && saved.imported) S.imported = saved.imported;
+} catch (e) { }
+let saveT;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, 250); }
+
+// ===== Malha fechada (figura principal) =====
+const LOOP = {
+  sp: { t: 'Setpoint: apetite a risco', d: 'A diretoria define quanto risco residual anual aceita (US$/ano na lente CPS). Sem setpoint explícito não existe controle — só reação. Cada grupo define o seu no passo 4.' },
+  ctl: { t: 'Controlador: PDCA + ATAM', d: 'Compara o risco medido com o apetite e decide. Plan: árvore de utilidade e trade-offs do ATAM, Bow-Tie. Do: implantar barreiras. Check: medir erosão, fatores de escalonamento e falhas de independência. Act: refatorar a arquitetura e realimentar o ATAM.' },
+  act: { t: 'Atuador: investimento em barreiras', d: 'O que muda o processo: barreiras preventivas (antes do evento topo) e mitigadoras (depois). A pergunta financeira é se o valor presente do risco evitado supera CAPEX, OPEX e o custo dos ciclos de renovação.' },
+  proc: { t: 'Processo físico', d: 'Subestação, refinaria, hospital, estação de água, frota autônoma — e também câmaras frigoríficas, portos e logística. É aqui que o dano acontece: energia, massa e movimento, não só bytes.' },
+  sens: { t: 'Sensores: monitoramento', d: 'Telemetria independente, IDS industrial, verificação da física do processo (conservação de massa e energia, cinemática), gêmeos digitais e indicadores de incidentes. Se o sensor compartilha a rede com o atacante, a realimentação mente.' },
+  adv: { t: 'Perturbação: adversário inteligente', d: 'Não é ruído aleatório. Ele observa as barreiras, aprende, espera, compra exploits e não tem restrições éticas: mira pessoas, seres vivos e infraestrutura. No modelo: P(A) cresce à taxa g ao ano e as barreiras lógicas perdem eficácia à taxa d até o próximo PDCA. As cartas Red Team simulam saltos.' }
+};
+let loopSel = 'adv';
+function drawLoop() {
+  const n = (id, x, y, w, l1, l2, cls) => `<g class="n ${cls || ''} ${loopSel === id ? 'sel' : ''}" data-n="${id}" tabindex="0" role="button" aria-label="${esc(LOOP[id].t)}"><rect x="${x}" y="${y}" width="${w}" height="64" rx="2"/><text x="${x + w / 2}" y="${y + 27}" text-anchor="middle" font-size="15" font-weight="600">${l1}</text><text class="t2" x="${x + w / 2}" y="${y + 47}" text-anchor="middle" font-size="12.5">${l2}</text></g>`;
+  $('loopfig').innerHTML = `<svg viewBox="0 0 760 400" role="img" aria-label="Malha fechada de controle de risco cibernético-físico">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g style="color:var(--mute)">
+   <path class="ln" d="M150 222 H178" marker-end="url(#ah)"/>
+   <path class="ln" d="M222 222 H250" marker-end="url(#ah)"/>
+   <path class="ln" d="M420 222 H448" marker-end="url(#ah)"/>
+   <path class="ln" d="M618 222 H660 V300" />
+  </g>
+  <g style="color:var(--teal)"><path class="fb" d="M660 332 V362 H200 V246" marker-end="url(#ah)"/></g>
+  <g style="color:var(--alarm)"><path class="dist" d="M533 112 V186" marker-end="url(#ah)"/></g>
+  <circle cx="200" cy="222" r="22" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>
+  <text x="200" y="228" text-anchor="middle" font-size="18">Σ</text>
+  <text x="166" y="212" text-anchor="middle" font-size="13">+</text><text x="212" y="262" font-size="13">−</text>
+  ${n('sp', 10, 190, 140, 'Setpoint', 'apetite a risco')}
+  ${n('ctl', 250, 190, 170, 'Controlador', 'PDCA + ATAM')}
+  ${n('proc', 448, 190, 170, 'Processo físico', 'planta · rede · paciente')}
+  ${n('adv', 418, 46, 230, 'Adversário inteligente', 'adaptativo · sem limite ético', 'adv')}
+  ${n('sens', 580, 300, 160, 'Sensores', 'física do processo · IDS')}
+  <g class="n ${loopSel === 'act' ? 'sel' : ''}" data-n="act" tabindex="0" role="button" aria-label="${esc(LOOP.act.t)}"><rect x="250" y="276" width="170" height="52" rx="2"/><text x="335" y="298" text-anchor="middle" font-size="14" font-weight="600">Atuador</text><text class="t2" x="335" y="316" text-anchor="middle" font-size="12">barreiras do Bow-Tie</text></g>
+  <path class="ln" d="M335 254 V274" style="stroke:var(--mute)"/>
+  <text x="430" y="384" font-size="12.5" fill="var(--teal)" style="fill:var(--teal)">realimentação: medir, comparar, agir</text>
+  <text x="545" y="150" font-size="12.5" style="fill:var(--alarm)">perturbação</text>
+  </svg>`;
+  const it = LOOP[loopSel];
+  $('loopinfo').innerHTML = `<p class="small">A aula em um diagrama: toque em cada bloco</p><h2>${esc(it.t)}</h2><p>${esc(it.d)}</p>
+  <div class="note">Risco não se “resolve”: controla-se. A variável controlada é o risco residual anual; o investimento é a ação de controle; o adversário é a perturbação que nunca para.</div>`;
+  $('loopfig').querySelectorAll('.n').forEach(el => {
+    const go = () => { loopSel = el.dataset.n; drawLoop(); };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+}
+
+// ===== Roteiro e relógio =====
+const TL = [
+  { a: 0, b: 20, t: 'Bloco 1 · Do vazamento de dados ao impacto cinético', d: 'CIA × CPS, risco e não-risco por business drivers (HBR), custo de violações (IBM 2024), VSL e MAIS. Grupos: ler a aba “Ameaça” do seu setor.' },
+  { a: 20, b: 45, t: 'Bloco 2a · Bow-Tie e independência das barreiras', d: 'Grupos montam o Bow-Tie (passo 2): ajustam barreiras existentes e propostas e etiquetam a infraestrutura de cada uma.' },
+  { a: 45, b: 70, t: 'Bloco 2b · Três lentes financeiras e ATAM', d: 'Passo 3: comparar TI, negócio principal e CPS com VSL; achar o P(A) de equilíbrio; registrar o principal trade-off ATAM.' },
+  { a: 70, b: 85, t: 'Bloco 3a · Malha fechada contra adversário inteligente', d: 'Passo 4: definir apetite a risco, frequência do PDCA e sortear duas cartas Red Team. Cada carta exige uma resposta ACT.' },
+  { a: 85, b: 100, t: 'Bloco 3b · Veredito executivo e comparação da turma', d: 'Passo 5: PDCA escrito, checklist ATAM, parecer. Professor consolida no Painel da turma e conduz as perguntas de fechamento.' }
+];
+let clk = { start: 0, acc: 0, run: false, iv: 0 };
+function drawTL(min) {
+  $('timeline').innerHTML = TL.map(x => `<div class="tl ${min >= x.a && min < x.b ? 'now' : ''}"><div class="tm">${x.a}′</div><div><h3>${esc(x.t)}</h3><p class="small">${esc(x.d)} · ${x.b - x.a} min</p></div></div>`).join('');
+}
+function tick() {
+  const ms = clk.acc + (clk.run ? Date.now() - clk.start : 0), m = ms / 60000;
+  $('clock').textContent = String(Math.floor(m)).padStart(2, '0') + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  const cur = TL.find(x => m >= x.a && m < x.b);
+  $('clockblk').textContent = ms === 0 ? 'Aula não iniciada' : (cur ? cur.t + ' · faltam ' + Math.ceil(cur.b - m) + ' min no bloco' : 'Tempo da aula encerrado');
+  drawTL(ms === 0 ? -1 : m);
+}
+
+// ===== Referências (aula) =====
+function drawRefs() {
+  const names = ['MAIS 1 · leve', 'MAIS 2 · moderada', 'MAIS 3 · séria', 'MAIS 4 · grave', 'MAIS 5 · crítica'];
+  $('maistbl').innerHTML = names.map((n, i) => `<tr><td>${n}</td><td class="num">${MAIS_W[i].toLocaleString('pt-BR')}</td><td class="num">${usd(MAIS_W[i] * 12.5e6)}</td></tr>`).join('') + `<tr><td>Fatalidade</td><td class="num">1</td><td class="num">${usd(12.5e6)}</td></tr>`;
+  const vs = () => { const v = (+$('v0').value || 0) * 1e6 * (+$('vp').value || 1) * Math.pow(+$('vi').value || 1, +$('ve').value || 1); $('vout').textContent = usd(v); };
+  ['v0', 'vp', 'vi', 've'].forEach(i => $(i).addEventListener('input', vs)); vs();
+  const EX = [
+    { t: 'Cadeia fria de alimentos e vacinas', d: 'Controladores de câmaras frigoríficas e caminhões refrigerados com acesso remoto do fornecedor. Um setpoint de temperatura alterado em silêncio estraga estoques e, pior, deixa o produto parecer bom. Consequências: saúde pública, descarte, seres vivos (rebanhos, vacinas).', p: 'Barreira física: termostato mecânico de limite e registrador de temperatura independente da rede.' },
+    { t: 'Logística, portos e cadeia de suprimentos', d: 'O NotPetya (2017) paralisou terminais da Maersk e de outras empresas por dias, com prejuízos de centenas de milhões de dólares, sem ser dirigido a elas. A lente “negócio principal” domina; o VSL entra por desabastecimento de medicamentos e alimentos.', p: 'Barreira: operação manual de contingência ensaiada e backups offline do sistema de gestão de pátio.' },
+    { t: 'Guerra híbrida', d: 'Ucrânia 2015–2016 (redes elétricas) e o ataque ao satélite KA-SAT no início da invasão de 2022, que derrubou modems e afetou o monitoramento remoto de milhares de turbinas eólicas na Alemanha. O adversário é estatal, paciente e mira efeitos em cascata sobre civis.', p: 'Use a carta “Ataque híbrido coordenado” e um P(A) mais alto; discuta quem paga a barreira: operador, Estado ou seguradora.' }
+  ];
+  $('extras').innerHTML = EX.map(x => `<div class="box"><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p><p class="small">${esc(x.p)}</p></div>`).join('');
+}
+
+// ===== Grupo: render =====
+const SUBS = [['ameaca', '1 · Ameaça'], ['bowtie', '2 · Bow-Tie'], ['financas', '3 · Três lentes'], ['adversario', '4 · Adversário e malha fechada'], ['veredito', '5 · PDCA e veredito']];
+function renderGroup(gid) {
+  const sec = SECTORS[gid], G = S.groups[gid], host = $('v-' + gid);
+  const sub = S.sub[gid];
+  host.innerHTML = `
+  <div class="sec"><header><div><p class="small">Grupo ${sec.code} · ${esc(sec.incident)}</p><h2>${esc(sec.name)}</h2><p class="small">${esc(sec.subtitle)}</p></div>
+  <span class="pill ${G.validated ? 'ok' : ''}">${G.validated ? 'Veredito registrado ' + esc(G.savedAt) : 'Em elaboração'}</span></header>
+  <div class="kpis" id="k-${gid}"></div>
+  <div class="steps" role="group" aria-label="Passos do PBL">${SUBS.map(([k, l]) => `<button type="button" data-sub="${k}" aria-pressed="${sub === k}">${l}</button>`).join('')}</div></div>
+  <div id="b-${gid}"></div>`;
+  host.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { S.sub[gid] = b.dataset.sub; save(); renderGroup(gid); }));
+  const body = $('b-' + gid);
+  ({ ameaca: subAmeaca, bowtie: subBowtie, financas: subFin, adversario: subAdv, veredito: subVer })[sub](gid, body);
+  updKpis(gid);
+}
+
+function updKpis(gid) {
+  const G = S.groups[gid], e = evaluate(G.sim), last = e.years[e.years.length - 1];
+  const p = $('pl-' + gid); if (p) { p.textContent = G.validated ? 'ok' : Object.values(G.checks).filter(Boolean).length + '/6'; p.className = 'pill' + (G.validated ? ' ok' : ''); }
+  const el = $('k-' + gid); if (!el) return;
+  const k = (l, v, h, c) => `<div class="kpi"><span>${l}</span><b class="${c || ''}">${v}</b><span>${h}</span></div>`;
+  el.innerHTML = k('CAPEX das barreiras propostas', usd(e.capex), 'OPEX ' + usd(e.opex) + '/ano')
+    + k('VPL lente TI', usd(e.lens.ti.npv), 'ROI ' + pct(e.lens.ti.roi), e.lens.ti.npv < 0 ? 'neg' : 'pos')
+    + k('VPL lente CPS com VSL', usd(e.lens.cps.npv), 'ROI ' + pct(e.lens.cps.roi) + ' · BCR ' + e.lens.cps.bcr.toFixed(1).replace('.', ',') + '×', e.lens.cps.npv < 0 ? 'neg' : 'pos')
+    + k('Risco residual no ano ' + G.sim.H, usd(last.com.cps) + '/ano', last.com.cps > G.sim.setpoint ? 'acima do apetite de ' + usd(G.sim.setpoint) : 'dentro do apetite de ' + usd(G.sim.setpoint), last.com.cps > G.sim.setpoint ? 'neg' : 'pos');
+}
+
+function subAmeaca(gid, el) {
+  const s = SECTORS[gid];
+  el.innerHTML = `<div class="grid2">
+   <div class="box"><h3>O que aconteceu</h3><p>${esc(s.threatSummary)}</p>
+   <div class="note"><b>Pergunta de negócio (HBR):</b> qual atividade essencial é ameaçada, e quem sofre o dano físico se ela falhar?</div></div>
+   <div style="display:grid;gap:8px">${s.attackSteps.map(a => `<div class="box line"><p class="small">${esc(a.stage)}</p><p>${esc(a.desc)}</p></div>`).join('')}</div></div>
+   <div class="grid3">${s.kpis.map(k => `<div class="kpi"><span>${esc(k.label)}</span><b style="font-size:19px">${esc(k.value)}</b><span>${esc(k.helper)}</span></div>`).join('')}</div>
+   <section class="sec"><header><h3>Fontes do caso</h3></header>${s.references.map(r => `<div class="pub"><b>${esc(r.title)}</b><span class="src">${esc(r.source)} · ${esc(r.code)}</span><span class="small">${esc(r.detail)}</span></div>`).join('')}</section>
+   <section class="sec"><header><h3>Roteiro do Lab 1 para este setor</h3></header><ol class="list">${s.lab1Steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></section>`;
+}
+
+function barHTML(b, e) {
+  return `<div class="bar ${b.status} ${b.on ? '' : 'off'}" title="${esc(b.name)}"><span>${esc(b.name)}</span><span class="m"><i style="width:${Math.round(b.eff * 100)}%"></i></span><span class="tg">${pct(b.eff)} · ${TYPE_L[b.type]} · ${esc(b.tag)}${b.on ? '' : ' · desligada'}</span></div>`;
+}
+function subBowtie(gid, el) {
+  const G = S.groups[gid], s = G.sim;
+  el.innerHTML = `<div class="sec"><header><h3>Bow-Tie quantificado</h3><span class="small">Altere a tabela abaixo; o diagrama e os números se recalculam</span></header>
+   <div class="bt" id="bt-${gid}"></div>
+   <div class="legend"><span><i style="background:var(--teal)"></i>barreira proposta</span><span><i style="background:var(--mute)"></i>barreira existente</span><span>Mesma etiqueta de infraestrutura = um único exploit derruba todas (vale só a melhor)</span></div></div>
+   <div class="sec"><header><h3>Barreiras</h3><button class="ghost" id="add-${gid}">Adicionar barreira</button></header>
+   <div class="scroll"><table class="stack bt-tbl"><thead><tr><th>Ativa</th><th>Barreira</th><th>Lado</th><th>Tipo</th><th>Infraestrutura</th><th>Eficácia</th><th>Situação</th><th>CAPEX US$</th><th>OPEX US$/ano</th><th></th></tr></thead><tbody id="bb-${gid}"></tbody></table></div></div>
+   <div class="sec"><header><h3>Consequências por evento topo</h3><span class="small">Premissas didáticas — o grupo deve justificar cada uma</span></header>
+   <div class="fields" id="cf-${gid}"></div></div>
+   <div class="note warn"><b>Check do PDCA:</b> se a HMI, o IDS e o relé de proteção usam o mesmo firmware ou a mesma rede, etiquete-os com a mesma infraestrutura e veja a probabilidade do evento topo subir.</div>`;
+  const tb = $('bb-' + gid);
+  const sel = (v, opts, f) => `<select data-f="${f}" aria-label="${f}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  tb.innerHTML = s.barriers.map((b, i) => `<tr data-i="${i}"><td><input type="checkbox" data-f="on" ${b.on ? 'checked' : ''} aria-label="ativa"></td>
+   <td><input data-f="name" value="${esc(b.name)}" aria-label="nome" style="min-width:14em"></td>
+   <td>${sel(b.side, [['prev', 'preventiva'], ['mit', 'mitigadora']], 'side')}</td>
+   <td>${sel(b.type, Object.entries(TYPE_L), 'type')}</td>
+   <td><input data-f="tag" value="${esc(b.tag)}" aria-label="infraestrutura" style="min-width:8em"></td>
+   <td><input type="number" data-f="eff" min="0" max="0.99" step="0.05" value="${b.eff}" aria-label="eficácia" style="width:6em"></td>
+   <td>${sel(b.status, [['existente', 'existente'], ['proposta', 'proposta']], 'status')}</td>
+   <td><input type="number" data-f="capex" min="0" step="10000" value="${b.capex}" aria-label="CAPEX" style="width:8em"></td>
+   <td><input type="number" data-f="opex" min="0" step="1000" value="${b.opex}" aria-label="OPEX" style="width:7em"></td>
+   <td><button class="text" data-del="${i}" aria-label="remover">Remover</button></td></tr>`).join('');
+  tb.addEventListener('input', ev => {
+    const tr = ev.target.closest('tr'), f = ev.target.dataset.f; if (!tr || !f) return;
+    const b = s.barriers[+tr.dataset.i];
+    b[f] = f === 'on' ? ev.target.checked : (['eff', 'capex', 'opex'].includes(f) ? Math.max(0, +ev.target.value || 0) : ev.target.value);
+    if (f === 'eff') b.eff = Math.min(0.99, b.eff);
+    changed(gid); drawBT(gid);
+  });
+  tb.querySelectorAll('select').forEach(x => x.addEventListener('change', () => { const b = s.barriers[+x.closest('tr').dataset.i]; b[x.dataset.f] = x.value; changed(gid); drawBT(gid); }));
+  tb.querySelectorAll('[data-del]').forEach(x => x.addEventListener('click', () => { s.barriers.splice(+x.dataset.del, 1); changed(gid); renderGroup(gid); }));
+  $('add-' + gid).addEventListener('click', () => { s.barriers.push(B('Nova barreira', 'prev', 'logica', 'nova', 0.5, 'proposta', 50000, 5000)); changed(gid); renderGroup(gid); });
+  const cf = [['P0', 'P(A): tentativas anuais que alcançam o processo', 0.005], ['C0', 'P(consequência física | evento topo)', 0.05], ['Nf', 'Fatalidades por evento', 1], ['Ninj', 'Lesões por evento', 1], ['mais', 'Nível MAIS das lesões (1–5)', 1], ['assets', 'Dano a ativos físicos (US$)', 100000], ['interr', 'Interrupção do negócio (US$)', 100000], ['data', 'Dados, multas e recuperação TI (US$)', 50000], ['env', 'Dano ambiental / seres vivos (US$)', 100000]];
+  $('cf-' + gid).innerHTML = cf.map(([k, l, st]) => `<label class="f">${l}<input type="number" data-k="${k}" step="${st}" min="0" ${k === 'mais' ? 'max="5"' : ''} value="${s[k]}"></label>`).join('');
+  $('cf-' + gid).addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k) return; let v = Math.max(0, +ev.target.value || 0); if (k === 'mais') v = Math.min(5, Math.max(1, Math.round(v))); if (['P0', 'C0'].includes(k)) v = Math.min(1, v); s[k] = v; changed(gid); drawBT(gid); });
+  drawBT(gid);
+}
+function drawBT(gid) {
+  const s = S.groups[gid].sim, e = evaluate(s), c = consequence(s), el = $('bt-' + gid); if (!el) return;
+  const prev = s.barriers.filter(b => b.side === 'prev'), mit = s.barriers.filter(b => b.side === 'mit');
+  const y1 = e.years[0], M = y1.com.M;
+  el.innerHTML = `<div class="col"><span class="hd">Ameaça</span><div class="threat"><b>Tentativas que alcançam o processo</b><span class="num" style="text-align:left">P(A) = ${sci(s.P0)}/ano</span><span class="small">cresce ${pct(s.g)} ao ano</span></div></div>
+   <div class="col"><span class="hd">Barreiras preventivas</span>${prev.map(b => barHTML(b)).join('') || '<p class="small">Nenhuma</p>'}</div>
+   <div class="knot"><span class="small">Evento topo</span><span>sem investir</span><b>${sci(y1.sem.pTop)}/ano</b><span>com barreiras</span><b>${sci(y1.com.pTop)}/ano</b></div>
+   <div class="col"><span class="hd">Barreiras mitigadoras</span>${mit.map(b => barHTML(b)).join('') || '<p class="small">Nenhuma</p>'}<span class="small">Fator residual M = ${M.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}</span></div>
+   <div class="col"><span class="hd">Consequências por evento</span><div class="cons">
+   <span>Vidas e lesões: <b class="num">${usd(c.human)}</b></span><span>Ativos + ambiente: <b class="num">${usd(c.physical)}</b></span><span>Interrupção: <b class="num">${usd(c.interr)}</b></span><span>Dados e TI: <b class="num">${usd(c.data)}</b></span>
+   <span class="small">P(consequência física | topo) = ${pct(s.C0)}</span></div></div>`;
+}
+
+function hbars(rows) {
+  const mp = Math.max(0, ...rows.map(r => r.v)), mn = Math.max(0, ...rows.map(r => -r.v)), span = (mp + mn) || 1, z = mn / span * 100;
+  return `<div class="hbars">${rows.map(r => {
+    const w = Math.abs(r.v) / span * 100, st = r.v >= 0 ? `left:${z}%;width:${w}%;background:var(--teal)` : `left:${z - w}%;width:${w}%;background:var(--alarm)`;
+    return `<div class="hrow"><span>${esc(r.l)}</span><div class="track">${mn > 0 ? `<span class="zero" style="left:${z}%"></span>` : ''}<i style="${st}"></i></div><span class="num ${r.v < 0 ? 'neg' : ''}">${usd(r.v)}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function subFin(gid, el) {
+  const s = S.groups[gid].sim;
+  el.innerHTML = `<div class="grid2">
+   <div class="box"><h3>Premissas financeiras</h3>
+    <div class="fields">
+     <label class="f">VSL<select id="vsl-${gid}">${VSL_OPTIONS.map(o => `<option value="${o.v}" ${+s.vsl === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}</select></label>
+     <label class="f">Horizonte (anos)<input type="number" id="H-${gid}" min="3" max="20" value="${s.H}"></label>
+     <label class="f">Taxa de desconto (% a.a.)<input type="number" id="r-${gid}" min="0" max="30" step="0.5" value="${(s.r * 100).toFixed(1)}"></label>
+    </div>
+    <p class="small">CAPEX e OPEX vêm das barreiras marcadas como “proposta” no passo 2. Benefício = risco evitado, descontado.</p>
+    <div class="note" id="be-${gid}"></div>
+   </div>
+   <div class="box"><h3>VPL por lente</h3><div id="lb-${gid}"></div><div class="scroll"><table id="lt-${gid}"></table></div></div></div>
+   <section class="sec"><header><h3>Sensibilidade: ROI da lente CPS por P(A) e VSL</h3><span class="small">Valores recalculados ao vivo</span></header><div class="scroll"><table class="heat" id="hm-${gid}"></table></div></section>
+   <div class="note warn"><b>Para o ATAM:</b> a decisão é robusta se o ROI continua positivo em toda a linha do P(A) mais baixo que o grupo considera plausível. Se não, a lente CPS sozinha não sustenta o investimento — procure barreiras físicas mais baratas ou entre em fases.</div>`;
+  const upd = () => {
+    s.vsl = +$('vsl-' + gid).value; s.H = Math.min(20, Math.max(3, Math.round(+$('H-' + gid).value || 10))); s.r = Math.max(0, +$('r-' + gid).value || 0) / 100;
+    changed(gid); drawFin(gid);
+  };
+  ['vsl-', 'H-', 'r-'].forEach(p => $(p + gid).addEventListener('input', upd));
+  drawFin(gid);
+}
+function drawFin(gid) {
+  const s = S.groups[gid].sim, e = evaluate(s);
+  $('lb-' + gid).innerHTML = hbars(['ti', 'core', 'cps'].map(l => ({ l: LENS_L[l], v: e.lens[l].npv })));
+  $('lt-' + gid).innerHTML = `<thead><tr><th>Lente</th><th class="num">VP benefício</th><th class="num">ROI</th><th class="num">BCR</th><th class="num">Payback</th></tr></thead><tbody>${['ti', 'core', 'cps'].map(l => { const x = e.lens[l]; return `<tr><td>${LENS_L[l]}</td><td class="num">${usd(x.pvB)}</td><td class="num ${x.roi < 0 ? 'neg' : 'pos'}">${pct(x.roi)}</td><td class="num">${x.bcr.toFixed(2).replace('.', ',')}×</td><td class="num">${x.payback ? x.payback + ' anos' : 'não paga'}</td></tr>`; }).join('')}</tbody>`;
+  const be = e.lens.cps.breakEvenP0, bt = e.lens.ti.breakEvenP0;
+  $('be-' + gid).innerHTML = `<b>P(A) de equilíbrio.</b> Na lente CPS o investimento se paga se P(A) ≥ <span class="num">${sci(be)}</span>/ano (${be <= s.P0 ? (s.P0 / be).toFixed(1).replace('.', ',') + '× abaixo' : (be / s.P0).toFixed(1).replace('.', ',') + '× acima'} da premissa). Na lente TI seria preciso P(A) ≥ <span class="num">${Number.isFinite(bt) ? sci(bt) : '∞'}</span>/ano.`;
+  const ks = [0.25, 0.5, 1, 2, 4], vs = [7.5e6, 10e6, 12.5e6, 14.2e6, 18e6];
+  $('hm-' + gid).innerHTML = `<thead><tr><th>P(A) \\ VSL</th>${vs.map(v => `<th class="num">${usd(v)}</th>`).join('')}</tr></thead><tbody>${ks.map(k => `<tr><td class="num" style="text-align:left">${sci(s.P0 * k)}${k === 1 ? ' (premissa)' : ''}</td>${vs.map(v => { const r = evaluate(Object.assign({}, s, { P0: s.P0 * k, vsl: v })).lens.cps.roi; const a = Math.min(1, Math.abs(r) / 5); return `<td class="num" style="background:color-mix(in srgb, ${r < 0 ? 'var(--alarm)' : 'var(--ok)'} ${Math.round(10 + a * 35)}%, transparent)">${pct(r)}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+}
+
+function lineChart(svg, series, setpoint, H) {
+  const draw = () => {
+    const W = svg.clientWidth, Ht = svg.clientHeight; if (!W) return;
+    const pl = W < 520 ? 52 : 70, pr = 12, pt = 14, pb = 30;
+    const all = series.flatMap(s => s.v).concat([setpoint]).filter(v => v > 0);
+    let lo = Math.log10(Math.max(1, Math.min(...all))), hi = Math.log10(Math.max(...all));
+    lo = Math.floor(lo); hi = Math.ceil(hi); if (hi === lo) hi = lo + 1;
+    const x = i => pl + (W - pl - pr) * (i / (H - 1 || 1)), y = v => pt + (Ht - pt - pb) * (1 - (Math.log10(Math.max(v, 1)) - lo) / (hi - lo));
+    let g = '';
+    for (let d = lo; d <= hi; d++) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(10 ** d)}" y2="${y(10 ** d)}" stroke="var(--rule)"/><text x="${pl - 6}" y="${y(10 ** d) + 4}" text-anchor="end">${usd(10 ** d).replace('US$ ', '')}</text>`;
+    for (let i = 0; i < H; i++) if (W >= 520 || i % 2 === 0) g += `<text x="${x(i)}" y="${Ht - 8}" text-anchor="middle">${i + 1}</text>`;
+    if (setpoint > 0) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(setpoint)}" y2="${y(setpoint)}" stroke="var(--alarm)" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${W - pr}" y="${y(setpoint) - 6}" text-anchor="end" style="fill:var(--alarm)">apetite a risco</text>`;
+    series.forEach(s => { g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.5" ${s.dash ? 'stroke-dasharray="5 4"' : ''} points="${s.v.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`; });
+    svg.innerHTML = g;
+  };
+  if (svg._ro) svg._ro.disconnect();
+  svg._ro = new ResizeObserver(draw); svg._ro.observe(svg); draw();
+}
+
+function subAdv(gid, el) {
+  const G = S.groups[gid], s = G.sim;
+  const sl = (id, l, v, min, max, st, fmt) => `<label class="f">${l} <span class="num" style="text-align:left" id="${id}-o-${gid}">${fmt(v)}</span><input type="range" id="${id}-${gid}" min="${min}" max="${max}" step="${st}" value="${v}"></label>`;
+  el.innerHTML = `<div class="grid2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+   <div class="box"><h3>Risco residual anual na lente CPS (escala log)</h3>
+    <div class="legend"><span><i style="background:var(--alarm)"></i>sem investir</span><span><i style="background:var(--mute)"></i>com barreiras, sem PDCA</span><span><i style="background:var(--teal)"></i>com barreiras e PDCA</span></div>
+    <div class="fig"><svg id="ch-${gid}" role="img" aria-label="Risco residual por ano"></svg></div><p class="small" style="text-align:center">ano</p></div>
+   <div class="box"><h3>O adversário e a malha</h3>
+    ${sl('g', 'Crescimento da capacidade do adversário (g, % a.a.)', s.g, 0, 0.6, 0.01, pct)}
+    ${sl('d', 'Erosão das barreiras não físicas (d, % a.a.)', s.d, 0, 0.5, 0.01, pct)}
+    <label class="f">Ciclo PDCA de renovação<select id="pd-${gid}">${[[0, 'nunca'], [1, 'anual'], [2, 'a cada 2 anos'], [3, 'a cada 3 anos']].map(([v, l]) => `<option value="${v}" ${+s.pdca === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${sl('pp', 'Custo de cada ciclo PDCA (% do CAPEX)', s.pdcaPct, 0, 0.5, 0.01, pct)}
+    <label class="f">Apetite a risco: setpoint (US$/ano)<input type="number" id="sp-${gid}" min="0" step="1000" value="${s.setpoint}"></label>
+    <div id="pdv-${gid}" class="note"></div></div></div>
+   <section class="sec"><header><h3>Rodada Red Team</h3><span class="small">O adversário joga depois de você. Sorteie uma carta e responda com uma ação ACT.</span></header>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="alarm" id="draw-${gid}">Sortear carta</button><select id="pick-${gid}" aria-label="Escolher carta" style="width:auto"><option value="">ou escolha uma carta…</option>${RED_CARDS.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('')}</select></div>
+    <div id="cards-${gid}" style="display:grid;gap:12px"></div></section>`;
+  const upd = () => {
+    s.g = +$('g-' + gid).value; s.d = +$('d-' + gid).value; s.pdca = +$('pd-' + gid).value; s.pdcaPct = +$('pp-' + gid).value; s.setpoint = Math.max(0, +$('sp-' + gid).value || 0);
+    $('g-o-' + gid).textContent = pct(s.g); $('d-o-' + gid).textContent = pct(s.d); $('pp-o-' + gid).textContent = pct(s.pdcaPct);
+    changed(gid); drawAdv(gid);
+  };
+  ['g-', 'd-', 'pd-', 'pp-', 'sp-'].forEach(p => $(p + gid).addEventListener('input', upd));
+  const add = id => { if (!id) return; const st = stress(s, id); G.cards.unshift({ id, note: st.note, resp: '' }); changed(gid); drawCards(gid); };
+  $('draw-' + gid).addEventListener('click', () => { const used = G.cards.map(c => c.id); const pool = RED_CARDS.filter(c => !used.includes(c.id)); const p = (pool.length ? pool : RED_CARDS)[Math.floor(Math.random() * (pool.length || RED_CARDS.length))]; add(p.id); });
+  $('pick-' + gid).addEventListener('change', ev => { add(ev.target.value); ev.target.value = ''; });
+  drawAdv(gid); drawCards(gid);
+}
+function drawAdv(gid) {
+  const s = S.groups[gid].sim, e1 = evaluate(s, true), e0 = evaluate(s, false);
+  lineChart($('ch-' + gid), [
+    { v: e1.years.map(y => y.sem.cps), c: 'var(--alarm)' },
+    { v: e0.years.map(y => y.com.cps), c: 'var(--mute)', dash: true },
+    { v: e1.years.map(y => y.com.cps), c: 'var(--teal)' }
+  ], s.setpoint, s.H);
+  const yrs = e1.years.filter(y => y.com.cps > s.setpoint).length, yrs0 = e0.years.filter(y => y.com.cps > s.setpoint).length;
+  $('pdv-' + gid).innerHTML = s.pdca > 0
+    ? `Com PDCA ${['', 'anual', 'bienal', 'trienal'][s.pdca]}: VPL CPS <b class="num">${usd(e1.lens.cps.npv)}</b> contra <b class="num">${usd(e0.lens.cps.npv)}</b> sem renovação. Anos acima do apetite: <b>${yrs}</b> com PDCA, <b>${yrs0}</b> sem.`
+    : `Sem PDCA as barreiras lógicas envelhecem livremente: <b>${yrs0}</b> de ${s.H} anos acima do apetite. Escolha um ciclo e compare.`;
+  $('pdv-' + gid).className = 'note ' + (yrs > 0 || (s.pdca === 0 && yrs0 > 0) ? 'alarm' : 'ok');
+}
+function drawCards(gid) {
+  const G = S.groups[gid], s = G.sim, host = $('cards-' + gid);
+  const base = evaluate(s), avg = ev => ev.years.reduce((a, y) => a + y.com.cps, 0) / ev.years.length;
+  if (!G.cards.length) { host.innerHTML = '<p class="small">Nenhuma carta jogada ainda. Sugestão: duas cartas por grupo no bloco 3a.</p>'; return; }
+  host.innerHTML = G.cards.map((c, i) => {
+    const card = RED_CARDS.find(x => x.id === c.id), st = stress(s, c.id), ev = evaluate(st.s2);
+    const r0 = avg(base), r1 = avg(ev), over = ev.years.filter(y => y.com.cps > s.setpoint).length;
+    return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>${esc(card.title)}</h3><button class="text" data-rm="${i}">Descartar</button></div>
+     <p>${esc(card.text)}</p><p class="small">${esc(st.note)}</p>
+     <div class="kpis"><div class="kpi"><span>Risco residual médio</span><b class="neg">${usd(r1)}/ano</b><span>antes: ${usd(r0)}/ano (${r0 > 0 ? '×' + (r1 / r0).toFixed(1).replace('.', ',') : '—'})</span></div>
+     <div class="kpi"><span>Anos acima do apetite</span><b class="${over ? 'neg' : 'pos'}">${over} de ${s.H}</b><span>com as barreiras atuais</span></div></div>
+     <label class="f">Resposta ACT do grupo: que barreira muda, qual a independência dela e quanto custa?<textarea data-resp="${i}">${esc(c.resp)}</textarea></label></div>`;
+  }).join('');
+  host.querySelectorAll('[data-resp]').forEach(t => t.addEventListener('input', () => { G.cards[+t.dataset.resp].resp = t.value; G.validated = false; save(); }));
+  host.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { G.cards.splice(+b.dataset.rm, 1); save(); drawCards(gid); }));
+}
+
+function subVer(gid, el) {
+  const G = S.groups[gid], sec = SECTORS[gid];
+  const P = [['p', 'Plan', 'Business driver ameaçado, cenário da árvore de utilidade, evento topo e apetite a risco'], ['d', 'Do', 'Barreiras que serão implantadas, em que ordem, com que orçamento'], ['c', 'Check', 'O que será medido: erosão, independência entre barreiras, sensores da física do processo, exercícios'], ['a', 'Act', 'Como o grupo reage às cartas Red Team e realimenta o ATAM']];
+  el.innerHTML = `<div class="grid2">
+   <div class="box"><h3>Registro PDCA</h3>${P.map(([k, l, h]) => `<label class="f">${l} — ${h}<textarea data-p="${k}">${esc(G.pdcaT[k])}</textarea></label>`).join('')}</div>
+   <div class="box"><h3>Checklist ATAM e segurança funcional</h3><div style="display:grid;gap:4px">${sec.atamChecklist.map(c => `<label class="chk ${G.checks[c.id] ? 'on' : ''}"><input type="checkbox" data-c="${c.id}" ${G.checks[c.id] ? 'checked' : ''}><span>${esc(c.label)}<br><span class="small">${esc(c.standard)}</span></span></label>`).join('')}</div></div></div>
+   <div class="grid2">
+   <div class="box"><h3>Veredito executivo</h3>
+    <label class="f">Integrantes<input id="mb-${gid}" value="${esc(G.members)}" placeholder="Nomes do grupo"></label>
+    <label class="f">Principal trade-off ATAM<select id="to-${gid}">${TRADEOFFS.map(t => `<option ${G.tradeoff === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">Decisão<select id="vd-${gid}"><option value="">Selecione…</option>${VERDICTS.map(t => `<option ${G.verdict === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">Parecer: por que a decisão protege o negócio principal e as pessoas, e em que condição ela se inverte<textarea id="pc-${gid}" style="min-height:120px">${esc(G.parecer)}</textarea></label>
+    <div id="vm-${gid}" aria-live="polite"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="vl-${gid}">Validar e registrar</button><button class="ghost" id="cp-${gid}">Copiar relatório</button><button class="ghost" id="cj-${gid}">Copiar dados do grupo</button><button class="text" id="rs-${gid}">Restaurar premissas do caso</button></div>
+   </div>
+   <div class="box"><h3>Relatório</h3><textarea id="rp-${gid}" readonly style="min-height:360px;font:13px/1.5 var(--mono)"></textarea><p class="small">Se o botão de copiar for bloqueado, selecione o texto e copie manualmente.</p></div></div>`;
+  el.querySelectorAll('[data-p]').forEach(t => t.addEventListener('input', () => { G.pdcaT[t.dataset.p] = t.value; G.validated = false; save(); $('rp-' + gid).value = report(gid); }));
+  el.querySelectorAll('[data-c]').forEach(c => c.addEventListener('change', () => { G.checks[c.dataset.c] = c.checked; c.closest('.chk').classList.toggle('on', c.checked); G.validated = false; save(); updKpis(gid); $('rp-' + gid).value = report(gid); }));
+  [['mb-', 'members'], ['to-', 'tradeoff'], ['vd-', 'verdict'], ['pc-', 'parecer']].forEach(([p, f]) => $(p + gid).addEventListener('input', ev => { G[f] = ev.target.value; G.validated = false; save(); $('rp-' + gid).value = report(gid); }));
+  $('rp-' + gid).value = report(gid);
+  const copy = (txt, btn) => { const old = btn.textContent; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { btn.textContent = 'Copiado'; }, () => { btn.textContent = 'Copie pelo campo ao lado'; $('rp-' + gid).value = txt; $('rp-' + gid).select(); }).finally(() => setTimeout(() => btn.textContent = old, 1800)); };
+  $('cp-' + gid).addEventListener('click', ev => copy(report(gid), ev.currentTarget));
+  $('cj-' + gid).addEventListener('click', ev => copy(JSON.stringify({ t35: 2, gid, group: G }), ev.currentTarget));
+  let armed = false;
+  $('rs-' + gid).addEventListener('click', ev => { if (!armed) { armed = true; ev.currentTarget.textContent = 'Confirmar: apagar ajustes do modelo?'; setTimeout(() => { armed = false; const b = $('rs-' + gid); if (b) b.textContent = 'Restaurar premissas do caso'; }, 4000); return; } const n = newGroup(gid); G.sim = n.sim; G.cards = []; G.validated = false; save(); renderGroup(gid); });
+  $('vl-' + gid).addEventListener('click', () => {
+    const err = [], nc = Object.values(G.checks).filter(Boolean).length;
+    if (G.members.trim().length < 3) err.push('Informe os integrantes.');
+    if (nc < 4) err.push(`Marque ao menos 4 itens do checklist (${nc}/6).`);
+    if (['p', 'c', 'a'].some(k => G.pdcaT[k].trim().length < 15)) err.push('Preencha Plan, Check e Act do PDCA.');
+    if (!G.cards.length || G.cards.some(c => c.resp.trim().length < 15)) err.push('Jogue ao menos uma carta Red Team e responda a cada carta jogada.');
+    if (!G.verdict) err.push('Escolha a decisão.');
+    if (G.parecer.trim().length < 60) err.push('Escreva um parecer com pelo menos 60 caracteres.');
+    const m = $('vm-' + gid);
+    if (err.length) { G.validated = false; m.className = 'note alarm'; m.innerHTML = '<b>Pendências:</b><ul style="margin:4px 0 0;padding-left:20px">' + err.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>'; }
+    else { G.validated = true; G.savedAt = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); m.className = 'note ok'; m.textContent = 'Veredito registrado em ' + G.savedAt + '. Copie os dados do grupo e envie ao professor.'; }
+    save(); updKpis(gid); $('rp-' + gid).value = report(gid);
+  });
+}
+
+function report(gid, Gx) {
+  const G = Gx || S.groups[gid], s = G.sim, sec = SECTORS[gid], e = evaluate(s), last = e.years[e.years.length - 1];
+  const L = [];
+  L.push(`RELATÓRIO PBL T35 · GRUPO ${sec.code} — ${sec.name}`, `Caso: ${sec.incident}`, `Integrantes: ${G.members || '(não informado)'}`, `Situação: ${G.validated ? 'validado em ' + G.savedAt : 'em elaboração'}`, '');
+  L.push('1. BOW-TIE', `P(A) = ${sci(s.P0)}/ano · P(topo) sem investir = ${sci(e.pTopSem)} · com barreiras = ${sci(e.pTopCom)} · P(consequência|topo) = ${pct(s.C0)}`);
+  s.barriers.forEach(b => L.push(`  [${b.on ? 'x' : ' '}] ${b.side === 'prev' ? 'Preventiva' : 'Mitigadora'} · ${b.name} · ${TYPE_L[b.type]} · infra "${b.tag}" · ${pct(b.eff)} · ${b.status}${b.status === 'proposta' ? ' · CAPEX ' + usd(b.capex) + ' · OPEX ' + usd(b.opex) + '/ano' : ''}`));
+  L.push(`  Consequências por evento: ${s.Nf} fatalidade(s), ${s.Ninj} lesão(ões) MAIS ${s.mais}, ativos ${usd(s.assets)}, interrupção ${usd(s.interr)}, dados ${usd(s.data)}, ambiente ${usd(s.env)}`, '');
+  L.push(`2. TRÊS LENTES (VSL ${usd(s.vsl)}, ${s.H} anos, desconto ${pct(s.r)})`, `  CAPEX ${usd(e.capex)} · OPEX ${usd(e.opex)}/ano`);
+  ['ti', 'core', 'cps'].forEach(l => { const x = e.lens[l]; L.push(`  ${LENS_L[l]}: VPL ${usd(x.npv)} · ROI ${pct(x.roi)} · BCR ${x.bcr.toFixed(2)} · payback ${x.payback ? x.payback + ' anos' : 'não paga'}`); });
+  L.push(`  P(A) de equilíbrio (CPS): ${sci(e.lens.cps.breakEvenP0)}/ano`, '');
+  L.push('3. ADVERSÁRIO E MALHA FECHADA', `  g = ${pct(s.g)} a.a. · erosão d = ${pct(s.d)} a.a. · PDCA ${['nunca', 'anual', 'a cada 2 anos', 'a cada 3 anos'][s.pdca]} · apetite ${usd(s.setpoint)}/ano · risco residual no ano ${s.H}: ${usd(last.com.cps)}/ano`);
+  G.cards.forEach(c => { const cd = RED_CARDS.find(x => x.id === c.id); L.push(`  Carta: ${cd ? cd.title : c.id} — ${c.note}`, `    ACT: ${c.resp || '(sem resposta)'}`); });
+  L.push('', '4. PDCA', `  Plan: ${G.pdcaT.p}`, `  Do: ${G.pdcaT.d}`, `  Check: ${G.pdcaT.c}`, `  Act: ${G.pdcaT.a}`, '');
+  L.push('5. ATAM', `  Trade-off principal: ${G.tradeoff}`);
+  sec.atamChecklist.forEach(c => L.push(`  [${G.checks[c.id] ? 'x' : ' '}] ${c.label} (${c.standard})`));
+  L.push('', `DECISÃO: ${G.verdict || '(não escolhida)'}`, `PARECER: ${G.parecer}`);
+  return L.join('\n');
+}
+
+function changed(gid) { S.groups[gid].validated = false; save(); updKpis(gid); }
+
+// ===== Turma =====
+function drawTurma() {
+  const rows = [];
+  GIDS.forEach(g => { rows.push({ g, src: 'este navegador', G: S.groups[g] }); });
+  Object.entries(S.imported).forEach(([k, G]) => rows.push({ g: k.split('|')[0], src: 'importado', G }));
+  $('turmatbl').innerHTML = `<thead><tr><th>Grupo</th><th>Origem</th><th>Integrantes</th><th class="num">CAPEX</th><th class="num">VPL TI</th><th class="num">VPL negócio</th><th class="num">VPL CPS</th><th class="num">P(A) equilíbrio</th><th class="num">Cartas</th><th>Decisão</th></tr></thead><tbody>${rows.map(r => {
+    let e; try { e = evaluate(r.G.sim); } catch (x) { return ''; }
+    const n = v => `<td class="num ${v < 0 ? 'neg' : ''}">${usd(v)}</td>`;
+    return `<tr><td>${esc(SECTORS[r.g] ? SECTORS[r.g].code : r.g)}</td><td>${r.src}</td><td>${esc(r.G.members || '—')}</td><td class="num">${usd(e.capex)}</td>${n(e.lens.ti.npv)}${n(e.lens.core.npv)}${n(e.lens.cps.npv)}<td class="num">${sci(e.lens.cps.breakEvenP0)}</td><td class="num">${(r.G.cards || []).length}</td><td>${esc(r.G.verdict || '—')}${r.G.validated ? ' ✓' : ''}</td></tr>`;
+  }).join('')}</tbody>`;
+}
+function importText(txt) {
+  let n = 0; const parts = txt.match(/\{"t35":2[\s\S]*?\}(?=\s*\{"t35"|\s*$)/g) || [];
+  parts.forEach(p => { try { const o = JSON.parse(p.trim()); if (o.t35 === 2 && SECTORS[o.gid] && o.group && o.group.sim) { S.imported[o.gid + '|' + (o.group.members || 'sem nome') + '|' + Object.keys(S.imported).length] = o.group; n++; } } catch (e) { } });
+  save(); drawTurma(); $('impMsg').textContent = n ? n + ' registro(s) importado(s).' : 'Nada reconhecido. Cole o texto exatamente como copiado pelo botão “Copiar dados do grupo”.';
+}
+
+// ===== Publicações =====
+function drawPubs(q) {
+  q = (q || '').toLowerCase();
+  const cats = [...new Set(PUBS.map(p => p.cat))];
+  let total = 0;
+  $('publist').innerHTML = cats.map(c => {
+    const items = PUBS.filter(p => p.cat === c && (!q || (p.title + ' ' + p.note + ' ' + p.kind + ' ' + c).toLowerCase().includes(q)));
+    total += items.length; if (!items.length) return '';
+    return `<section class="sec" style="margin-top:18px"><header><h3>${esc(c)}</h3><span class="small">${items.length}</span></header>${items.map(p => `<div class="pub">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.n)}. ${esc(p.title)}</a>` : `<b>${esc(p.n)}. ${esc(p.title)}</b>`}<span class="src">${esc(p.kind)}</span><span class="small">${esc(p.note)}</span></div>`).join('')}</section>`;
+  }).join('');
+  $('pubcount').textContent = total + ' itens';
+}
+
+// ===== Referências bibliográficas =====
+function drawRefsList() {
+  const plain = REFS.map(r => r.t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'));
+  $('refs-list').innerHTML = REFS.map(r => `<li>${r.u ? r.t.replace(r.u, `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.u)}</a>`) : r.t}</li>`).join('');
+  $('refs-n').textContent = REFS.length + ' referências';
+  $('refs-copy').addEventListener('click', ev => {
+    const b = ev.currentTarget, old = b.textContent, txt = plain.join('\n\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => b.textContent = 'Copiado', () => b.textContent = 'Selecione e copie a lista').finally(() => setTimeout(() => b.textContent = old, 1800));
+  });
+}
+
+// ===== Navegação =====
+const VIEWS = ['aula', 'g1', 'g2', 'g3', 'g4', 'g5', 'turma', 'publicacoes'];
+function route() {
+  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'aula';
+  VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v));
+  document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (GIDS.includes(v)) renderGroup(v);
+  if (v === 'turma') drawTurma();
+}
+
+// ===== Início =====
+drawLoop(); drawRefs(); tick();
+$('clkgo').addEventListener('click', () => { if (clk.run) { clk.acc += Date.now() - clk.start; clk.run = false; clearInterval(clk.iv); $('clkgo').textContent = 'Continuar'; } else { clk.start = Date.now(); clk.run = true; clk.iv = setInterval(tick, 1000); $('clkgo').textContent = 'Pausar'; } tick(); });
+$('clkreset').addEventListener('click', () => { clk = { start: 0, acc: 0, run: false, iv: clearInterval(clk.iv) }; $('clkgo').textContent = 'Iniciar'; tick(); });
+$('impBtn').addEventListener('click', () => importText($('impTxt').value));
+$('impFile').addEventListener('change', async ev => { let t = ''; for (const f of ev.target.files) t += await f.text(); importText(t); });
+$('pubq').addEventListener('input', ev => drawPubs(ev.target.value));
+drawPubs(''); drawRefsList();
+GIDS.forEach(g => updKpis(g));
+window.addEventListener('hashchange', route); route();
+
+}
+</script>
+</body>
+</html>
